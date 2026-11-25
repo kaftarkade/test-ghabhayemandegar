@@ -799,6 +799,148 @@ button {
 .auth-footnote{margin:14px 0 0;text-align:center;color:#aab2c0;font-size:12px}
 
 </style>
+    <style>
+/* ====== انیمیشن‌ها و حالت تیره (سراسری) ====== */
+
+body { animation: fade-in .32s ease-out both; }
+
+body > main, body > .container, body > .auth-card, body > .rp-main {
+    animation: rise-in .42s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+body.leaving { animation: leave-out .2s ease-in forwards; pointer-events: none; }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes leave-out { to { opacity: 0; transform: translateY(-8px) scale(.99); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
+@keyframes pop-out { to { opacity: 0; transform: scale(.92); } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-down { to { transform: translateY(100%); } }
+@keyframes msg-in { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes row-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes slide-in-up { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+/* پنجره‌ها: ورود و خروج */
+.sheet-overlay, .pc-overlay, .chat-lightbox, .vp-overlay { animation: fade-in .22s ease-out both; }
+.sheet { animation: sheet-up .3s cubic-bezier(.2, .9, .3, 1) both; }
+.pc-card { animation: pop-in .3s cubic-bezier(.2, .9, .3, 1) both; }
+.viewer-img, .chat-lightbox img { animation: pop-in .3s cubic-bezier(.2, .9, .3, 1) both; }
+
+.closing { animation: fade-out .2s ease-in forwards !important; }
+.closing .sheet { animation: sheet-down .2s ease-in forwards !important; }
+.closing .pc-card { animation: pop-out .2s ease-in forwards !important; }
+
+/* پیام‌ها و فهرست‌ها */
+.chat-row.pop { animation: msg-in .32s cubic-bezier(.2, .9, .3, 1) both; }
+.cl-item.enter { animation: row-in .38s cubic-bezier(.2, .8, .2, 1) both; }
+.rp-card, .panel, .dash-link, .dash-stat { animation: slide-in-up .4s cubic-bezier(.2, .8, .2, 1) both; }
+.pf-card { animation: slide-in-up .45s cubic-bezier(.2, .8, .2, 1) both; }
+
+/* لمس دکمه‌ها */
+button, .cl-item, .cl-tab, .sheet-item, .dash-link, .pf-row, a.account-button {
+    transition: transform .15s ease, background-color .2s ease, opacity .2s ease, box-shadow .2s ease;
+}
+button:active:not(:disabled), .cl-item:active, .sheet-item:active, .dash-link:active, .pf-row:active { transform: scale(.97); }
+
+/* حالت تیره */
+html.dark { filter: invert(.92) hue-rotate(180deg); background: #fff; }
+html.dark img, html.dark video, html.dark .has-img, html.dark .nb-av, html.dark .vp-overlay,
+html.dark .chat-lightbox, html.dark .vid-card, html.dark .pf-hero-avatar.has-img {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}
+
+</style>
+    <link rel="manifest" href="manifest.webmanifest">
+    <script>
+(function () {
+    "use strict";
+
+    /* ---------- رنگ تم و حالت تیره (در همهٔ صفحه‌ها) ---------- */
+
+    const THEMES = {
+        green:  { g: "#176b45", d: "#104d33", l: "#e8f4ed" },
+        blue:   { g: "#2563eb", d: "#1e40af", l: "#e8efff" },
+        purple: { g: "#7c3aed", d: "#5b21b6", l: "#f0e9ff" },
+        pink:   { g: "#db2777", d: "#9d174d", l: "#fde8f1" },
+        orange: { g: "#ea580c", d: "#9a3412", l: "#ffeee3" }
+    };
+
+    const root = document.documentElement;
+
+    function applyTheme() {
+        let name = "green";
+        let dark = false;
+        try {
+            name = localStorage.getItem("themeColor") || "green";
+            dark = localStorage.getItem("darkMode") === "1";
+        } catch (_) {}
+
+        const t = THEMES[name] || THEMES.green;
+        root.style.setProperty("--green", t.g);
+        root.style.setProperty("--green-dark", t.d);
+        root.style.setProperty("--green-light", t.l);
+        root.classList.toggle("dark", dark);
+
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = t.g;
+    }
+
+    applyTheme();
+    window.AppTheme = { THEMES, apply: applyTheme };
+
+    /* ---------- انیمیشن خروج از صفحه ---------- */
+
+    document.addEventListener("click", event => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+        const link = event.target.closest("a[href]");
+        if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+
+        const href = link.getAttribute("href");
+        if (!href || href.startsWith("#") || href.startsWith("javascript:") || /^(mailto|tel):/.test(href)) return;
+
+        const url = new URL(link.href, location.href);
+        if (url.origin !== location.origin) return;
+
+        event.preventDefault();
+        document.body.classList.add("leaving");
+        setTimeout(() => { location.href = url.href; }, 190);
+    });
+
+    window.addEventListener("pageshow", () => document.body.classList.remove("leaving"));
+
+    /* ---------- هشدار: صفحه از فایل محلی باز شده ---------- */
+
+    function warnLocalFile() {
+        const local = location.protocol === "file:" || location.origin === "null";
+        if (!local || document.getElementById("file-warning")) return;
+
+        const box = document.createElement("div");
+        box.id = "file-warning";
+        box.style.cssText = "position:fixed;inset:auto 10px 10px 10px;z-index:999;padding:14px 16px;" +
+            "border-radius:16px;background:#7f1d1d;color:#fff;font:700 13px/1.9 Tahoma,sans-serif;" +
+            "box-shadow:0 10px 30px rgba(0,0,0,.4);direction:rtl;text-align:right";
+        box.textContent = "⚠️ این صفحه از «فایل محلی» باز شده و Appwrite اجازهٔ اتصال به آن را نمی‌دهد " +
+            "(ارسال پیام، آپلود و دانلود کار نمی‌کند). سایت را از آدرس اینترنتی خودش (مثلاً GitHub Pages) باز کن.";
+        const close = document.createElement("button");
+        close.textContent = "✕";
+        close.style.cssText = "margin-inline-start:10px;border:none;background:rgba(255,255,255,.2);color:#fff;border-radius:50%;width:26px;height:26px";
+        close.onclick = () => box.remove();
+        box.appendChild(close);
+        document.body.appendChild(box);
+    }
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", warnLocalFile);
+    else warnLocalFile();
+})();
+
+</script>
 </head>
 <body class="auth-page">
     <main class="auth-card">
