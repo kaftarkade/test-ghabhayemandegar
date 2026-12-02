@@ -1564,6 +1564,9 @@ button.pc-dm { width: 100%; border: none; font: inherit; cursor: pointer; }
 .chat-quote span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 
 .chat-edited { font-style: italic; }
+.chat-ticks { font-weight: 800; letter-spacing: -2px; color: var(--muted); }
+.chat-ticks.read { color: #2997e8; }
+.chat-pinned-label { color: var(--accent); font-weight: 700; }
 
 /* نوار پاسخ / ویرایش بالای کادر پیام */
 .chat-context {
@@ -1866,28 +1869,6 @@ html, body, button, input, textarea, select, option {
 })();
 
 </script>
-<style>
-/* Messenger motion/accessibility polish */
-@media (prefers-reduced-motion: no-preference) {
-  .modal, .overlay, .dialog, .sheet, .panel, .card, .pf-card, .chat-row, .message,
-  button, .btn, a, .nav-item, .tab, .avatar, .video-player, .media-preview {
-    transition: transform .18s ease, opacity .18s ease, background-color .18s ease,
-                border-color .18s ease, box-shadow .18s ease, color .18s ease;
-  }
-  button:active, .btn:active { transform: scale(.985); }
-  .chat-row:hover, .card:hover, .pf-card:hover { transform: translateY(-1px); }
-  .modal[aria-hidden="false"], .overlay.show, .dialog.show, .sheet.show {
-    animation: messenger-in .22s ease-out both;
-  }
-  @keyframes messenger-in {
-    from { opacity: 0; transform: translateY(8px) scale(.99); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-}
-</style>
 </head>
 <body class="messenger-page chat-page">
 
@@ -3131,7 +3112,8 @@ const ADMIN_PERM_LABELS = [
     ["delete", "حذف پیام‌ها"],
     ["ban", "حذف و محروم کردن کاربران"],
     ["add", "افزودن کاربران"],
-    ["admins", "افزودن مدیران جدید"]
+    ["admins", "افزودن مدیران جدید"],
+    ["pin", "سنجاق کردن پیام‌ها"]
 ];
 
 function openAdminEditor({ gid, member, me, onDone }) {
@@ -3934,6 +3916,8 @@ const Notifier = (() => {
 
     // مدیر کل همه را؛ مدیر حلقه پیام‌های کانال پایگاه و حلقهٔ خودش را حذف می‌کند
     let canModerate = !otherId && !groupId && channelId !== "saved" && channelId !== "announcements" && (isAdmin || (!!managerRing && channelId === managerRing));
+    let canPin = false;
+    let pinnedInfo = null;
 
     // نقش‌ها و اختیارات مدیران گروه کاربران
     const groupRoles = {};
@@ -3948,6 +3932,8 @@ const Notifier = (() => {
             });
             const perms = (info.me && info.me.perms) || [];
             canModerate = !!(info.me && (info.me.owner || perms.includes("delete")));
+            canPin = !!(info.me && (info.me.owner || perms.includes("pin")));
+            pinnedInfo = info.pin || null;
             lastSignature = null;
             render();
         } catch (_) {}
@@ -4002,7 +3988,7 @@ const Notifier = (() => {
     }
 
     function parseContent(row) {
-        const info = { text: "", fileId: "", kind: "", size: 0, reply: null, edited: false, fw: null, posterId: "", dur: 0 };
+        const info = { text: "", fileId: "", kind: "", size: 0, reply: null, edited: false, fw: null, posterId: "", dur: 0, readBy: false };
         const raw = row.content || "";
 
         if (raw.startsWith('{"_m":1')) {
@@ -4017,6 +4003,7 @@ const Notifier = (() => {
                 info.fw = o.fw ? (o.fw.n || "پیام") : null;
                 info.posterId = o.p || "";
                 info.dur = o.d || 0;
+                info.readBy = !!o.rd;
             } catch (_) { info.text = raw; }
         } else {
             info.text = raw;
@@ -4246,6 +4233,20 @@ const Notifier = (() => {
                 : date.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
             meta.appendChild(time);
 
+            if (mine && !row.pending) {
+                const ticks = document.createElement("span");
+                ticks.className = "chat-ticks" + (info.readBy ? " read" : "");
+                ticks.textContent = info.readBy ? "✓✓" : "✓";
+                ticks.title = info.readBy ? "خوانده‌شده" : "ارسال‌شده";
+                meta.appendChild(ticks);
+            }
+            if (groupId && pinnedInfo && pinnedInfo.id === row.$id) {
+                const pinLabel = document.createElement("span");
+                pinLabel.className = "chat-pinned-label";
+                pinLabel.textContent = "سنجاق‌شده";
+                meta.appendChild(pinLabel);
+            }
+
             if (info.edited) {
                 const edited = document.createElement("span");
                 edited.className = "chat-edited";
@@ -4331,6 +4332,14 @@ const Notifier = (() => {
 
             // پیام‌های این گفت‌وگو خوانده شد
             if (!document.hidden && newest) Notifier.markRead(channelKey, newest);
+            if (!document.hidden) {
+                const unreadIds = serverRows.filter(r => r.owner_id !== account.$id).filter(r => {
+                    const raw = String(r.content || "");
+                    if (!raw.startsWith('{"_m":1')) return true;
+                    try { return !JSON.parse(raw).rd; } catch (_) { return true; }
+                }).map(r => r.$id);
+                if (unreadIds.length) callServer({ action: "markRead", messageIds: unreadIds }).catch(() => {});
+            }
         } catch (error) {
             if (error && error.code === 401) {
                 window.location.replace("login.html");
@@ -4466,6 +4475,23 @@ const Notifier = (() => {
             if (!mine) items.push(report);
         }
 
+        if (groupId && canPin) {
+            const alreadyPinned = !!(pinnedInfo && pinnedInfo.id === row.$id);
+            items.push({
+                icon: "📌",
+                label: alreadyPinned ? "برداشتن سنجاق" : "سنجاق پیام",
+                run: async () => {
+                    try {
+                        await callServer({ action: "pinMessage", groupId, messageId: row.$id, unpin: alreadyPinned });
+                        const state = await callServer({ action: "groupInfo", id: groupId });
+                        pinnedInfo = state.pin || null;
+                        lastSignature = null;
+                        render(true);
+                        notify(alreadyPinned ? "سنجاق پیام برداشته شد." : "پیام سنجاق شد.");
+                    } catch (error) { notify(error.message || "عملیات انجام نشد."); }
+                }
+            });
+        }
         showSheet("", items);
     }
 

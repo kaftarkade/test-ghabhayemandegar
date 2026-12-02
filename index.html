@@ -427,6 +427,17 @@ button {
         padding: 7px;
     }
 }
+
+/* نوار پایین و اعلان رویداد */
+body.messenger-page{padding-bottom:86px}
+.bottom-nav{position:fixed;z-index:40;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:var(--surface, #fff);border-top:1px solid var(--line,#ddd);box-shadow:0 -5px 22px #0000000c}
+.bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;color:var(--muted,#667);font-size:11px;font-weight:700;text-decoration:none;border-radius:12px}
+.bottom-nav a.active{color:var(--green,#176b45);background:color-mix(in srgb,var(--green,#176b45) 10%,transparent)}
+.bottom-nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.event-home-banner{display:none;margin:12px 14px;padding:14px 16px;border:1px solid #e6c45c;border-radius:15px;background:#fff3bf;color:#493b0c;text-decoration:none;box-shadow:0 5px 16px #0000000a}
+.event-home-banner.show{display:block}.event-home-banner strong{display:block;font-size:14px}.event-home-banner span{display:block;font-size:12px;margin-top:3px}
+@media(prefers-color-scheme:dark){.bottom-nav{background:#1b2226;border-color:#343e43}.event-home-banner{background:#3a321d;color:#f8e6a8;border-color:#77652e}}
+
 </style>
     <style>
 @font-face {
@@ -1484,28 +1495,6 @@ html, body, button, input, textarea, select, option {
 })();
 
 </script>
-<style>
-/* Messenger motion/accessibility polish */
-@media (prefers-reduced-motion: no-preference) {
-  .modal, .overlay, .dialog, .sheet, .panel, .card, .pf-card, .chat-row, .message,
-  button, .btn, a, .nav-item, .tab, .avatar, .video-player, .media-preview {
-    transition: transform .18s ease, opacity .18s ease, background-color .18s ease,
-                border-color .18s ease, box-shadow .18s ease, color .18s ease;
-  }
-  button:active, .btn:active { transform: scale(.985); }
-  .chat-row:hover, .card:hover, .pf-card:hover { transform: translateY(-1px); }
-  .modal[aria-hidden="false"], .overlay.show, .dialog.show, .sheet.show {
-    animation: messenger-in .22s ease-out both;
-  }
-  @keyframes messenger-in {
-    from { opacity: 0; transform: translateY(8px) scale(.99); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-}
-</style>
 </head>
 <body class="messenger-page">
 
@@ -1526,6 +1515,8 @@ html, body, button, input, textarea, select, option {
         <a href="profile.html" class="cl-icon-btn" aria-label="پروفایل من">👤</a>
     </div>
 </header>
+
+<a class="event-home-banner" id="eventHomeBanner" href="events.html"><strong id="eventHomeTitle"></strong><span id="eventHomeDescription"></span></a>
 
 <main class="messenger-main cl-main-wrap">
 
@@ -4096,6 +4087,27 @@ const Notifier = (() => {
 
         document.addEventListener("visibilitychange", () => { if (!document.hidden) { redraw(); loadGroups(); } });
     })();
+})();
+</script>
+
+
+<nav class="bottom-nav" aria-label="ناوبری اصلی">
+ <a class="active" href="index.html" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 3z"/><path d="M8 9h8M8 12h5"/></svg><span>گفتگوها</span></a>
+ <a href="events.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3"/></svg><span>رویدادها</span></a>
+ <a href="index.html?openSearch=1"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>جستجو</span></a>
+ <a href="profile.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>پروفایل</span></a>
+</nav>
+<script>
+(async()=>{
+ try{
+  const me=await appwriteAccount.get();
+  const data=await callServer({action:"listEvents"});
+  const now=new Date();
+  const active=(data.rows||[]).filter(e=>new Date(e.eventDate)<=now).sort((a,b)=>new Date(b.eventDate)-new Date(a.eventDate))[0];
+  if(active){document.getElementById("eventHomeTitle").textContent=active.title;document.getElementById("eventHomeDescription").textContent=active.description;document.getElementById("eventHomeBanner").classList.add("show");}
+ }catch(e){ /* رویداد برای کاربران فاقد دسترسی یا بدون رویداد پنهان می‌ماند */ }
+ const params=new URLSearchParams(location.search);
+ if(params.get("openSearch")==="1"){const b=document.getElementById("searchToggle");if(b)b.click();history.replaceState(null,"",location.pathname);}
 })();
 </script>
 

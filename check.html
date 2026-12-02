@@ -256,29 +256,7 @@ html, body, button, input, textarea, select, option {
     else document.addEventListener("DOMContentLoaded", start);
 })();
 
-</script><style>
-/* Messenger motion/accessibility polish */
-@media (prefers-reduced-motion: no-preference) {
-  .modal, .overlay, .dialog, .sheet, .panel, .card, .pf-card, .chat-row, .message,
-  button, .btn, a, .nav-item, .tab, .avatar, .video-player, .media-preview {
-    transition: transform .18s ease, opacity .18s ease, background-color .18s ease,
-                border-color .18s ease, box-shadow .18s ease, color .18s ease;
-  }
-  button:active, .btn:active { transform: scale(.985); }
-  .chat-row:hover, .card:hover, .pf-card:hover { transform: translateY(-1px); }
-  .modal[aria-hidden="false"], .overlay.show, .dialog.show, .sheet.show {
-    animation: messenger-in .22s ease-out both;
-  }
-  @keyframes messenger-in {
-    from { opacity: 0; transform: translateY(8px) scale(.99); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-}
-</style>
-</head>
+</script></head>
 <body>
 <h2>بررسی سلامت سایت</h2>
 <p>وقتی همهٔ مراحل تموم شد، از این صفحه اسکرین‌شات بگیر و بفرست.</p>

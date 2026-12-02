@@ -627,28 +627,6 @@ html, body, button, input, textarea, select, option {
 })();
 
 </script>
-<style>
-/* Messenger motion/accessibility polish */
-@media (prefers-reduced-motion: no-preference) {
-  .modal, .overlay, .dialog, .sheet, .panel, .card, .pf-card, .chat-row, .message,
-  button, .btn, a, .nav-item, .tab, .avatar, .video-player, .media-preview {
-    transition: transform .18s ease, opacity .18s ease, background-color .18s ease,
-                border-color .18s ease, box-shadow .18s ease, color .18s ease;
-  }
-  button:active, .btn:active { transform: scale(.985); }
-  .chat-row:hover, .card:hover, .pf-card:hover { transform: translateY(-1px); }
-  .modal[aria-hidden="false"], .overlay.show, .dialog.show, .sheet.show {
-    animation: messenger-in .22s ease-out both;
-  }
-  @keyframes messenger-in {
-    from { opacity: 0; transform: translateY(8px) scale(.99); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-}
-</style>
 </head>
 <body>
     <main class="container">
@@ -683,6 +661,25 @@ html, body, button, input, textarea, select, option {
 
             <div class="dash-links" id="dashLinks"></div>
             <div class="dash-stats" id="dashStats"></div>
+        </section>
+
+        <section class="panel" id="eventAdminPanel" hidden>
+            <h2>ایجاد رویداد و اعلان</h2>
+            <form id="eventAdminForm">
+                <label for="eventTitle">عنوان رویداد</label><input id="eventTitle" maxlength="120" required>
+                <label for="eventDescription">توضیحات</label><textarea id="eventDescription" maxlength="2000" rows="4" required></textarea>
+                <label for="eventDate">تاریخ و ساعت شروع</label><input id="eventDate" type="datetime-local" required>
+                <label for="eventPoster">لینک پوستر (اختیاری، HTTPS)</label><input id="eventPoster" type="url" placeholder="https://...">
+                <fieldset><legend>حلقه‌های دریافت‌کننده</legend>
+                    <label><input type="checkbox" name="eventRing" value="ring1"> حلقه اول</label>
+                    <label><input type="checkbox" name="eventRing" value="ring2"> حلقه دوم</label>
+                    <label><input type="checkbox" name="eventRing" value="ring3"> حلقه سوم</label>
+                    <label><input type="checkbox" name="eventRing" value="ring4"> حلقه چهارم</label>
+                    <label><input type="checkbox" name="eventRing" value="ring5"> حلقه پنجم</label>
+                </fieldset>
+                <button type="submit">ثبت رویداد</button>
+            </form>
+            <p id="eventAdminMessage" role="status"></p>
         </section>
 
         <section class="panel" hidden>
@@ -1094,6 +1091,20 @@ document.addEventListener("DOMContentLoaded", async function () {
         return callServer({ action, ...payload });
     }
 
+    const eventForm = document.getElementById("eventAdminForm");
+    if (eventForm) eventForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const rings = [...eventForm.querySelectorAll('input[name="eventRing"]:checked')].map(x => x.value);
+        const status = document.getElementById("eventAdminMessage");
+        const submit = eventForm.querySelector('button[type="submit"]');
+        submit.disabled = true; status.textContent = "در حال ثبت رویداد…";
+        try {
+            await callWorker("createEvent", { title: document.getElementById("eventTitle").value.trim(), description: document.getElementById("eventDescription").value.trim(), eventDate: document.getElementById("eventDate").value, poster: document.getElementById("eventPoster").value.trim(), rings });
+            status.textContent = "رویداد با موفقیت ثبت شد."; eventForm.reset();
+        } catch (e) { status.textContent = e.message || "ثبت رویداد ناموفق بود."; }
+        finally { submit.disabled = false; }
+    });
+
     function validate(data) {
         if (!data.fullName) return "نام را وارد کن.";
         if (!/^09[0-9]{9}$/.test(data.phone)) return "شمارهٔ موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.";
@@ -1112,6 +1123,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     try {
         const currentUser = await account.get();
         isAdmin = currentUser.$id === ADMIN_USER_ID;
+        if (isAdmin) document.getElementById("eventAdminPanel")?.removeAttribute("hidden");
         const mgrLabel = (currentUser.labels || []).find(l => /^manager[1-5]$/.test(l));
         managerRing = mgrLabel ? "ring" + mgrLabel.slice(7) : null;
         if (!isAdmin && !managerRing) return;
