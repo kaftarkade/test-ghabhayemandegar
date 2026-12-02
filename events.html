@@ -2,6 +2,48 @@
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#176b45"><title>رویدادها | حلقات صالحین</title><link rel="icon" href="icon-192.png"><style>
 @font-face{font-family:Vazirmatn;src:url("./Vazirmatn-Bold.woff2") format("woff2");font-weight:700 900;font-display:swap}
 :root{--bg:#f4f6f7;--card:#fff;--text:#20252a;--muted:#66727d;--line:#e1e6ea;--accent:#176b45}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.9;padding-bottom:84px}.wrap{max-width:760px;margin:auto;padding:16px}header{display:flex;align-items:center;gap:12px;margin:6px 0 18px}header a{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--card);text-decoration:none;color:inherit}h1{font-size:1.25rem;margin:0}.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px;color:var(--text);font:inherit}.tabs button.active{background:var(--accent);color:white;border-color:var(--accent)}.event{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;margin:10px 0}.event h2{font-size:1.05rem;margin:0 0 5px}.event time{display:block;color:var(--muted);font-size:.82rem;margin-bottom:8px}.event p{margin:0;white-space:pre-wrap}.event img{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin-top:12px;background:#eee}.empty,.status{color:var(--muted);text-align:center;padding:24px}.bottom-nav{position:fixed;z-index:5;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}.bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:11px;text-decoration:none}.bottom-nav a.active{color:var(--accent)}.bottom-nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8}@media(prefers-color-scheme:dark){:root{--bg:#12171a;--card:#1c2327;--text:#e9eef0;--muted:#a6b1b8;--line:#343f45}.event img{background:#222}}
+
+/* FANI glass bottom navigation: coordinated with page theme */
+:root { color-scheme: light dark; }
+.bottom-nav {
+  position: fixed !important;
+  z-index: 80 !important;
+  left: max(12px, env(safe-area-inset-left)) !important;
+  right: max(12px, env(safe-area-inset-right)) !important;
+  bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  padding: 7px !important;
+  border: 1px solid color-mix(in srgb, var(--text, #222) 22%, transparent) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--surface, var(--card, #fff)) 72%, transparent) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  box-shadow: 0 12px 38px #0003, inset 0 1px 0 #ffffff35 !important;
+}
+.bottom-nav a {
+  min-height: 64px !important;
+  border-radius: 999px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  color: var(--muted, #777) !important;
+  transition: background .22s ease, color .22s ease, transform .22s ease !important;
+}
+.bottom-nav a.active {
+  background: color-mix(in srgb, var(--text, #222) 13%, transparent) !important;
+  color: var(--text, #222) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text, #222) 18%, transparent) !important;
+}
+.bottom-nav a:active { transform: scale(.97); }
+.bottom-nav svg { width: 25px !important; height: 25px !important; }
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav a { transition: none !important; }
+}
+
 </style></head><body><main class="wrap"><header><a href="index.html" aria-label="بازگشت">‹</a><h1>رویدادها</h1></header><div class="tabs"><button class="active" data-filter="upcoming">پیش‌رو</button><button data-filter="past">گذشته</button></div><div id="eventsStatus" class="status">در حال دریافت رویدادها…</div><div id="eventsList"></div></main>
 <nav class="bottom-nav" aria-label="ناوبری اصلی"><a href="index.html"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 3z"/></svg><span>گفتگوها</span></a><a class="active" href="events.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>رویدادها</span></a><a href="index.html?openSearch=1"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>جستجو</span></a><a href="profile.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>پروفایل</span></a></nav>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@21.4.0"></script><script>

@@ -438,6 +438,48 @@ body.messenger-page{padding-bottom:86px}
 .event-home-banner.show{display:block}.event-home-banner strong{display:block;font-size:14px}.event-home-banner span{display:block;font-size:12px;margin-top:3px}
 @media(prefers-color-scheme:dark){.bottom-nav{background:#1b2226;border-color:#343e43}.event-home-banner{background:#3a321d;color:#f8e6a8;border-color:#77652e}}
 
+
+/* FANI glass bottom navigation: coordinated with page theme */
+:root { color-scheme: light dark; }
+.bottom-nav {
+  position: fixed !important;
+  z-index: 80 !important;
+  left: max(12px, env(safe-area-inset-left)) !important;
+  right: max(12px, env(safe-area-inset-right)) !important;
+  bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  padding: 7px !important;
+  border: 1px solid color-mix(in srgb, var(--text, #222) 22%, transparent) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--surface, var(--card, #fff)) 72%, transparent) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  box-shadow: 0 12px 38px #0003, inset 0 1px 0 #ffffff35 !important;
+}
+.bottom-nav a {
+  min-height: 64px !important;
+  border-radius: 999px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  color: var(--muted, #777) !important;
+  transition: background .22s ease, color .22s ease, transform .22s ease !important;
+}
+.bottom-nav a.active {
+  background: color-mix(in srgb, var(--text, #222) 13%, transparent) !important;
+  color: var(--text, #222) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text, #222) 18%, transparent) !important;
+}
+.bottom-nav a:active { transform: scale(.97); }
+.bottom-nav svg { width: 25px !important; height: 25px !important; }
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav a { transition: none !important; }
+}
+
 </style>
     <style>
 @font-face {
@@ -1149,7 +1191,7 @@ button.pc-dm { width: 100%; border: none; font: inherit; cursor: pointer; }
 
 /* ====== دکمهٔ شناور ساخت گروه و نشان گزارش‌ها ====== */
 .cl-fab {
-    position: fixed; bottom: 22px; inset-inline-start: 20px; z-index: 50;
+    position: fixed; bottom: 108px; inset-inline-start: 20px; z-index: 50;
     width: 58px; height: 58px; border: none; border-radius: 50%;
     background: var(--green); color: #fff; font-size: 30px; line-height: 1;
     box-shadow: 0 10px 26px rgba(0, 0, 0, .3); cursor: pointer;
@@ -1500,10 +1542,10 @@ html, body, button, input, textarea, select, option {
 
 <header class="messenger-header">
     <a href="index.html" class="messenger-brand">
-        <span class="brand-icon">ح</span>
+        
         <span>
             <strong>حلقات صالحین</strong>
-            <small>پیام‌رسان پایگاه</small>
+            
         </span>
     </a>
 
@@ -1511,8 +1553,6 @@ html, body, button, input, textarea, select, option {
         <a id="reportsBtn" class="cl-icon-btn" href="reports.html" aria-label="گزارش‌ها" hidden>🛡️<span id="reportsBadge" class="cl-icon-badge" hidden></span></a>
         <a id="adminBtn" class="cl-icon-btn" href="admin.html" aria-label="پنل مدیریت" hidden>⚙️</a>
         <a id="savedBtn" class="cl-icon-btn" href="chat.html?type=saved" aria-label="پیام‌های ذخیره‌شده">🔖</a>
-        <button type="button" id="searchToggle" class="cl-icon-btn" aria-label="جستجو">🔍</button>
-        <a href="profile.html" class="cl-icon-btn" aria-label="پروفایل من">👤</a>
     </div>
 </header>
 
