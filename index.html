@@ -1189,14 +1189,7 @@ button.pc-dm { width: 100%; border: none; font: inherit; cursor: pointer; }
 .gp-result:active { background: var(--green-light); }
 .gp-result small { color: var(--muted); direction: ltr; }
 
-/* ====== دکمهٔ شناور ساخت گروه و نشان گزارش‌ها ====== */
-.cl-fab {
-    position: fixed; bottom: 108px; inset-inline-start: 20px; z-index: 50;
-    width: 58px; height: 58px; border: none; border-radius: 50%;
-    background: var(--green); color: #fff; font-size: 30px; line-height: 1;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, .3); cursor: pointer;
-    animation: pop-in .45s cubic-bezier(.2, .9, .3, 1) both .3s;
-}
+/* ساخت گروه در سربرگ و کنار پیام‌های ذخیره‌شده انجام می‌شود. */
 .cl-icon-btn { position: relative; }
 .cl-icon-btn[hidden] { display: none; }
 .cl-icon-badge {
@@ -1553,6 +1546,7 @@ html, body, button, input, textarea, select, option {
         <a id="reportsBtn" class="cl-icon-btn" href="reports.html" aria-label="گزارش‌ها" hidden>🛡️<span id="reportsBadge" class="cl-icon-badge" hidden></span></a>
         <a id="adminBtn" class="cl-icon-btn" href="admin.html" aria-label="پنل مدیریت" hidden>⚙️</a>
         <a id="savedBtn" class="cl-icon-btn" href="chat.html?type=saved" aria-label="پیام‌های ذخیره‌شده">🔖</a>
+        <button type="button" id="newGroupBtn" class="cl-icon-btn" aria-label="ساخت گروه جدید" title="ساخت گروه جدید">＋</button>
     </div>
 </header>
 
@@ -1578,7 +1572,7 @@ html, body, button, input, textarea, select, option {
 
 </main>
 
-<button type="button" id="newGroupBtn" class="cl-fab" aria-label="ساخت گروه جدید">＋</button>
+
 
 <script src="https://cdn.jsdelivr.net/npm/appwrite@21.4.0"></script>
 <script>

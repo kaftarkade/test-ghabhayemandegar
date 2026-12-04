@@ -47,9 +47,17 @@ h1{font-size:1.35rem;margin:0}
 footer{color:var(--muted);font-size:.85rem;padding:10px 0 26px}
 @media(prefers-color-scheme:dark){:root{--bg:#12171a;--card:#1c2327;--text:#e9eef0;--muted:#a6b1b8;--line:#343f45}.plan:has(input:checked){background:#1b3328}.notice{background:#3a321d;color:#f0d992}}
 @media(prefers-reduced-motion:no-preference){.section,.plan,button{transition:transform .16s ease,box-shadow .16s ease}.plan:hover{transform:translateY(-1px)}.dialog{animation:appear .18s ease-out}@keyframes appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}}
+
+/* نمایش مرحله‌ای بخش‌های اشتراک */
+.section-step>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;font-weight:800}
+.section-step>summary::-webkit-details-marker{display:none}
+.section-step>summary:after{content:"＋";margin-right:auto;color:var(--accent);font-size:1.2rem}
+.section-step[open]>summary:after{content:"−"}
+.section-step>summary h2{margin:0}
 </style>
 </head>
 <body>
+<script src="https://cdn.jsdelivr.net/npm/appwrite@21.4.0"></script>
 <div class="wrap">
 <header><a class="back" href="profile.html" aria-label="بازگشت"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></a><h1>اشتراک Pro</h1></header>
 <section class="hero"><h2>حساب Pro</h2><p>امکانات شخصی‌سازی و ابزارهای ویژه برای حساب شما.</p></section>
@@ -75,7 +83,7 @@ footer{color:var(--muted);font-size:.85rem;padding:10px 0 26px}
 <label class="plan"><input type="radio" name="plan" value="2year" data-price="700000"><span>۲ سال</span><small>۷۰۰,۰۰۰ تومان</small></label>
 <label class="plan"><input type="radio" name="plan" value="forever" data-price="986000"><span>دائمی</span><small>۹۸۶,۰۰۰ تومان</small></label>
 </div></section>
-<section class="section"><h2>کد تخفیف</h2><div class="coupon"><input id="coupon" placeholder="کد تخفیف را وارد کنید" autocomplete="off"><button type="button" id="couponApply">بررسی</button></div><p id="couponStatus" class="notice" style="margin-top:10px">بررسی و اعمال کد تخفیف هنوز به سامانه مدیریت متصل نشده است.</p></section>
+<section class="section"><h2>کد تخفیف</h2><div class="coupon"><input id="coupon" placeholder="کد تخفیف را وارد کنید" autocomplete="off"><button type="button" id="couponApply">بررسی</button></div><p id="couponStatus" class="notice" style="margin-top:10px">کد تخفیف برای اشتراک یک‌ماهه و بیشتر قابل بررسی است.</p></section>
 <section class="section"><h2>شرایط و ضوابط اشتراک</h2><div class="terms">
 <p><b>بند ۱.</b> در صورت تخلف و مسدود شدن حساب توسط تیم محتوایی، دسترسی به امکانات Pro نیز قطع خواهد شد.</p>
 <p><b>بند ۲.</b> اگر حساب به اشتباه مسدود شود، پس از بررسی تیم محتوایی اشتراک بازگردانده خواهد شد.</p>
@@ -106,8 +114,41 @@ document.getElementById("confirmDialogBtn").addEventListener("click",()=>{
  alert("پرداخت هنوز فعال نیست. این صفحه فقط پیش‌نمایش امکانات اشتراک است.");
 });
 dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.classList.remove("show")});
-document.getElementById("couponApply").addEventListener("click",()=>{
- document.getElementById("couponStatus").textContent="اعتبارسنجی کد تخفیف در حال حاضر فعال نیست.";
+let appliedDiscount=null;
+const PLAN_LABELS={day:"day",week:"week",month:"month","2month":"2month",year:"year","2year":"2year",forever:"forever"};
+const PLAN_PRICES={day:20000,week:50000,month:150000,"2month":250000,year:500000,"2year":700000,forever:986000};
+function currentPlan(){return document.querySelector('input[name="plan"]:checked')?.value||"";}
+function priceText(n){return Math.round(n).toLocaleString("fa-IR")+" تومان";}
+const planBox=document.getElementById("plans"),couponInput=document.getElementById("coupon"),couponStatus=document.getElementById("couponStatus");
+function updateCouponPrice(){const plan=currentPlan();if(!plan)return;const base=PLAN_PRICES[plan];if(appliedDiscount){const final=Math.round(base*(100-appliedDiscount.percent)/100);couponStatus.textContent=`تخفیف ${appliedDiscount.percent}٪ اعمال شد؛ مبلغ پس از تخفیف: ${priceText(final)} (قیمت پایه: ${priceText(base)})`;} }
+planBox.addEventListener("change",()=>{appliedDiscount=null;couponStatus.textContent=currentPlan()==="day"||currentPlan()==="week"?"کد تخفیف فقط برای اشتراک یک‌ماهه و بیشتر قابل استفاده است.":"برای اعمال کد، آن را بررسی کنید.";});
+document.getElementById("couponApply").addEventListener("click",async()=>{
+ const plan=currentPlan(),code=couponInput.value.trim();appliedDiscount=null;
+ if(!plan){couponStatus.textContent="ابتدا مدت اشتراک را انتخاب کنید.";return;}
+ if(plan==="day"||plan==="week"){couponStatus.textContent="کد تخفیف فقط برای اشتراک یک‌ماهه و بیشتر قابل استفاده است.";return;}
+ if(!code){couponStatus.textContent="کد تخفیف را وارد کنید.";return;}
+ couponStatus.textContent="در حال بررسی کد…";
+ try{
+  const client=new Appwrite.Client().setEndpoint("https://cloud.appwrite.io/v1").setProject("6ad8c664000392442826");
+  const account=new Appwrite.Account(client),functions=new Appwrite.Functions(client);await account.get();
+  const execution=await functions.createExecution({functionId:"fani-admin",body:JSON.stringify({action:"checkDiscountCode",code,plan}),async:false,method:"POST",headers:{"content-type":"application/json"}});
+  let data={};try{data=JSON.parse(execution.responseBody||"{}")}catch(_){}
+  if(execution.status==="failed"||!data.success)throw Error(data.error||"کد معتبر نیست.");
+  appliedDiscount=data;updateCouponPrice();
+ }catch(e){couponStatus.textContent=e.message||"بررسی کد ناموفق بود.";}
 });
+</script>
+<script>
+// تبدیل بخش‌ها به مراحل بازشونده؛ مرحلهٔ امکانات به‌صورت پیش‌فرض باز است.
+(function(){
+ const labels=["گام ۱ · امکانات اشتراک","گام ۲ · انتخاب مدت اشتراک","گام ۳ · کد تخفیف","گام ۴ · شرایط و تأیید نهایی"];
+ document.querySelectorAll(".section").forEach((section,index)=>{
+  const heading=section.querySelector("h2"); if(!heading)return;
+  const details=document.createElement("details"); details.className="section section-step"; if(index===0)details.open=true;
+  const summary=document.createElement("summary"); const title=document.createElement("h2"); title.textContent=labels[index]||heading.textContent; summary.append(title); details.append(summary);
+  while(section.firstChild){const child=section.firstChild;if(child===heading){section.removeChild(child);continue;}details.append(child);}
+  section.replaceWith(details);
+ });
+})();
 </script>
 </body></html>

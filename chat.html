@@ -4342,19 +4342,51 @@ const Notifier = (() => {
         loading = true;
 
         try {
-            const result = await appwriteTablesDB.listRows({
-                databaseId: APPWRITE_DATABASE_ID,
-                tableId: APPWRITE_MESSAGES_TABLE_ID,
-                queries: [
-                    Appwrite.Query.equal("group_id", [channelKey]),
-                    Appwrite.Query.orderDesc("$createdAt"),
-                    Appwrite.Query.limit(100)
-                ]
-            });
+            const baseQueries = [
+                Appwrite.Query.orderDesc("$createdAt"),
+                Appwrite.Query.limit(100)
+            ];
+            let result = null;
+            let rows = null;
+            let firstQueryError = null;
+
+            // ابتدا مقدار تکی و سپس آرایه‌ای را امتحان می‌کنیم تا با هر دو
+            // شکل ورودی Query.equal در نسخه‌های مختلف SDK سازگار بماند.
+            try {
+                result = await appwriteTablesDB.listRows({
+                    databaseId: APPWRITE_DATABASE_ID,
+                    tableId: APPWRITE_MESSAGES_TABLE_ID,
+                    queries: [Appwrite.Query.equal("group_id", channelKey), ...baseQueries]
+                });
+                rows = Array.isArray(result && result.rows) ? result.rows
+                    : (Array.isArray(result && result.documents) ? result.documents : null);
+            } catch (error) {
+                firstQueryError = error;
+            }
+
+            if (!rows || rows.length === 0) {
+                try {
+                    const retry = await appwriteTablesDB.listRows({
+                        databaseId: APPWRITE_DATABASE_ID,
+                        tableId: APPWRITE_MESSAGES_TABLE_ID,
+                        queries: [Appwrite.Query.equal("group_id", [channelKey]), ...baseQueries]
+                    });
+                    const retryRows = Array.isArray(retry && retry.rows) ? retry.rows
+                        : (Array.isArray(retry && retry.documents) ? retry.documents : null);
+                    if (retryRows && retryRows.length) { result = retry; rows = retryRows; }
+                    else if (!rows) { result = retry; rows = retryRows; }
+                } catch (retryError) {
+                    if (!result) throw (firstQueryError || retryError);
+                }
+            }
+
+            if (!Array.isArray(rows)) {
+                throw new Error("پاسخ سرور فهرست پیام‌ها قابل خواندن نیست.");
+            }
 
             const cleared = ChatPrefs.clearedAt(channelKey);
-            const serverRows = result.rows
-                .filter(r => r.record_type === "message" && (!cleared || r.$createdAt > cleared))
+            const serverRows = rows
+                .filter(r => r && r.record_type === "message" && r.group_id === channelKey && (!cleared || r.$createdAt > cleared))
                 .reverse();
             const serverIds = new Set(serverRows.map(r => r.$id));
             const newest = serverRows.length ? serverRows[serverRows.length - 1].$createdAt : "";

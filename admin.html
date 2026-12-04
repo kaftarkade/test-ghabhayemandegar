@@ -382,6 +382,35 @@ footer {
 
 .dash-stat b { display: block; font-size: 1.4rem; }
 .dash-stat small { color: var(--muted); }
+
+/* مدیریت ماژولار پنل؛ هر بخش در پنجرهٔ مستقل باز می‌شود */
+.admin-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.admin-tool{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:16px;padding:15px;text-align:right;font-weight:800;min-height:74px}
+.admin-tool small{display:block;color:var(--muted);font-weight:500;margin-top:4px}
+.admin-modal{position:fixed;inset:0;z-index:5000;background:#050a12c9;backdrop-filter:blur(10px);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto}
+.admin-modal[hidden]{display:none}
+.admin-modal-dialog{width:min(850px,100%);max-height:none;background:var(--page);border:1px solid var(--border);border-radius:22px;padding:16px;box-shadow:0 24px 80px #0007;margin:auto}
+.admin-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:var(--page);z-index:2;padding:4px 0 12px}
+.admin-modal-close{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;padding:8px 14px}
+.admin-modal-dialog>.panel{background:transparent;border:0;box-shadow:none;padding:4px 0;margin:0}
+.admin-modal-dialog input,.admin-modal-dialog textarea,.admin-modal-dialog select{max-width:100%}
+#discountCreatedCode{padding:14px;border:1px dashed var(--green);border-radius:14px;margin:12px 0;word-break:break-word}
+.discount-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--border);border-radius:13px;margin:8px 0;flex-wrap:wrap}
+.discount-row button{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:10px;padding:7px 10px}
+body.admin-modal-open{overflow:hidden}
+
+
+/* متغیرهای پنل با تم ذخیره‌شدهٔ کل پیام‌رسان هماهنگ می‌شوند */
+:root{--bg:var(--page,#0d1411);--surface-2:var(--surface,#16201b);--primary:var(--green,#176b45);--primary-hover:var(--green-dark,#7ddba3)}
+:root:not(.dark) body{background:var(--bg);}
+:root:not(.dark) section,:root:not(.dark) .card,:root:not(.dark) .panel,:root:not(.dark) #editPanel{background:var(--surface);color:var(--text);}
+:root:not(.dark) label{color:var(--text)}
+:root:not(.dark) input,:root:not(.dark) select,:root:not(.dark) textarea{background:#fff;color:var(--text);}
+:root:not(.dark) .admin-modal-dialog{background:var(--surface)}
+:root:not(.dark) .admin-modal-head{background:var(--surface)}
+:root:not(.dark) .admin-tool{background:var(--surface);}
+:root:not(.dark) button:not(.admin-modal-close){background:var(--green);color:#fff}
+body{font-family:var(--app-font,"Vazirmatn",Tahoma,sans-serif)}
 </style>
     <style>
 @import url("https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap");
@@ -668,8 +697,9 @@ html, body, button, input, textarea, select, option {
             <form id="eventAdminForm">
                 <label for="eventTitle">عنوان رویداد</label><input id="eventTitle" maxlength="120" required>
                 <label for="eventDescription">توضیحات</label><textarea id="eventDescription" maxlength="2000" rows="4" required></textarea>
-                <label for="eventDate">تاریخ و ساعت شروع</label><input id="eventDate" type="datetime-local" required>
-                <label for="eventPoster">لینک پوستر (اختیاری، HTTPS)</label><input id="eventPoster" type="url" placeholder="https://...">
+                <label for="eventDateJalali">تاریخ شمسی (مثلاً ۱۴۰۵/۰۹/۱۳)</label><input id="eventDateJalali" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۱۳" pattern="[0-9۰-۹٠-٩]{4}/[0-9۰-۹٠-٩]{1,2}/[0-9۰-۹٠-٩]{1,2}" required>
+                <label for="eventTime">ساعت شروع</label><input id="eventTime" type="time" value="18:00" required>
+                <label for="eventPosterFile">پوستر رویداد (بارگذاری مستقیم از گوشی، حداکثر ۱۰ مگابایت)</label><input id="eventPosterFile" type="file" accept="image/*">
                 <fieldset><legend>حلقه‌های دریافت‌کننده</legend>
                     <label><input type="checkbox" name="eventRing" value="ring1"> حلقه اول</label>
                     <label><input type="checkbox" name="eventRing" value="ring2"> حلقه دوم</label>
@@ -682,7 +712,21 @@ html, body, button, input, textarea, select, option {
             <p id="eventAdminMessage" role="status"></p>
         </section>
 
-        <section class="panel" hidden>
+        <section class="panel" id="discountAdminPanel" hidden>
+            <h2>مدیریت کدهای تخفیف Pro</h2>
+            <form id="discountAdminForm">
+                <label for="discountPercent">درصد تخفیف (۱ تا ۹۰)</label><input id="discountPercent" type="number" min="1" max="90" value="10" required>
+                <label for="discountExpiry">تاریخ و ساعت انقضا</label><input id="discountExpiry" type="datetime-local" required>
+                <label for="discountUsage">تعداد دفعات مجاز استفاده</label><input id="discountUsage" type="number" min="1" max="10000" value="20" required>
+                <button type="submit">ساخت کد تصادفی</button>
+            </form>
+            <p id="discountAdminMessage" role="status"></p>
+            <div id="discountCreatedCode" hidden></div>
+            <h3>کدهای ساخته‌شده</h3><button type="button" id="refreshDiscounts">به‌روزرسانی کدها</button>
+            <div id="discountCodesList">برای دریافت کدها، به‌روزرسانی را بزن.</div>
+        </section>
+
+        <section class="panel" id="memberCreatePanel" hidden>
             <h2>افزودن عضو</h2>
 
             <form id="memberForm">
@@ -725,7 +769,7 @@ html, body, button, input, textarea, select, option {
             <p id="formMessage" role="status"></p>
         </section>
 
-        <section class="panel" hidden>
+        <section class="panel" id="membersManagePanel" hidden>
             <div class="list-header">
                 <h2>اعضای ثبت‌شده</h2>
                 <button id="refreshButton" type="button">به‌روزرسانی</button>
@@ -1091,6 +1135,22 @@ document.addEventListener("DOMContentLoaded", async function () {
         return callServer({ action, ...payload });
     }
 
+
+    function jalaliToGregorian(jy, jm, jd) {
+        if (jy < 1200 || jy > 1600 || jm < 1 || jm > 12 || jd < 1 || jd > (jm <= 6 ? 31 : (jm <= 11 ? 30 : 30))) throw new Error("تاریخ شمسی معتبر نیست.");
+        const year = jy + 1595;
+        let days = -355668 + (365 * year) + Math.floor(year / 33) * 8 + Math.floor(((year % 33) + 3) / 4) + jd + (jm < 7 ? (jm - 1) * 31 : ((jm - 7) * 30) + 186);
+        let gy = 400 * Math.floor(days / 146097); days %= 146097;
+        if (days > 36524) { gy += 100 * Math.floor(--days / 36524); days %= 36524; if (days >= 365) days++; }
+        gy += 4 * Math.floor(days / 1461); days %= 1461;
+        if (days > 365) { gy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+        let gd = days + 1;
+        const leap = gy % 4 === 0 && (gy % 100 !== 0 || gy % 400 === 0);
+        const monthDays = [0,31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+        let gm = 1; while (gm <= 12 && gd > monthDays[gm]) { gd -= monthDays[gm]; gm++; }
+        return { gy, gm, gd };
+    }
+
     const eventForm = document.getElementById("eventAdminForm");
     if (eventForm) eventForm.addEventListener("submit", async event => {
         event.preventDefault();
@@ -1099,7 +1159,24 @@ document.addEventListener("DOMContentLoaded", async function () {
         const submit = eventForm.querySelector('button[type="submit"]');
         submit.disabled = true; status.textContent = "در حال ثبت رویداد…";
         try {
-            await callWorker("createEvent", { title: document.getElementById("eventTitle").value.trim(), description: document.getElementById("eventDescription").value.trim(), eventDate: document.getElementById("eventDate").value, poster: document.getElementById("eventPoster").value.trim(), rings });
+            const normalize = value => String(value || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+            const dateParts = normalize(document.getElementById("eventDateJalali").value).split(/[\/-]/).map(Number);
+            const timeParts = normalize(document.getElementById("eventTime").value).split(":").map(Number);
+            if (dateParts.length !== 3 || !dateParts[0] || dateParts[1] < 1 || dateParts[1] > 12 || dateParts[2] < 1 || dateParts[2] > 31) throw new Error("تاریخ شمسی را به شکل سال/ماه/روز وارد کن.");
+            const g = jalaliToGregorian(dateParts[0], dateParts[1], dateParts[2]);
+            const eventDate = new Date(g.gy, g.gm - 1, g.gd, timeParts[0] || 0, timeParts[1] || 0).toISOString();
+            let posterFileId = "";
+            const posterFile = document.getElementById("eventPosterFile").files[0];
+            if (posterFile) {
+                if (!posterFile.type.startsWith("image/")) throw new Error("فقط فایل تصویری قابل انتخاب است.");
+                if (posterFile.size > 10 * 1024 * 1024) throw new Error("حجم پوستر نباید بیشتر از ۱۰ مگابایت باشد.");
+                status.textContent = "در حال بارگذاری پوستر…";
+                const uploaded = await appwriteStorage.createFile({ bucketId: APPWRITE_BUCKET_ID, fileId: Appwrite.ID.unique(), file: posterFile,
+                    permissions: [Appwrite.Permission.read(Appwrite.Role.user((await appwriteAccount.get()).$id))] });
+                posterFileId = uploaded.$id;
+            }
+            status.textContent = "در حال ثبت رویداد…";
+            await callWorker("createEvent", { title: document.getElementById("eventTitle").value.trim(), description: document.getElementById("eventDescription").value.trim(), eventDate, posterFileId, rings });
             status.textContent = "رویداد با موفقیت ثبت شد."; eventForm.reset();
         } catch (e) { status.textContent = e.message || "ثبت رویداد ناموفق بود."; }
         finally { submit.disabled = false; }
@@ -1227,6 +1304,84 @@ document.addEventListener("DOMContentLoaded", async function () {
             box.appendChild(stat);
         });
     }
+
+
+    // پنجره‌های مدیریتی؛ منطق فرم‌ها و شناسه‌های قبلی بدون جایگزینی حفظ می‌شوند.
+    function makeAdminModal(panelId, title) {
+        const panel = document.getElementById(panelId);
+        if (!panel) return null;
+        const overlay = document.createElement("div"); overlay.className = "admin-modal"; overlay.hidden = true;
+        const dialog = document.createElement("div"); dialog.className = "admin-modal-dialog";
+        const head = document.createElement("div"); head.className = "admin-modal-head";
+        const heading = document.createElement("strong"); heading.textContent = title;
+        const close = document.createElement("button"); close.type = "button"; close.className = "admin-modal-close"; close.textContent = "بستن";
+        const closeIt = () => { overlay.hidden = true; document.body.classList.remove("admin-modal-open"); };
+        close.addEventListener("click", closeIt); overlay.addEventListener("click", e => { if (e.target === overlay) closeIt(); });
+        head.append(heading, close); dialog.append(head, panel); overlay.append(dialog); document.body.append(overlay);
+        panel.hidden = false;
+        return { overlay, closeIt };
+    }
+    const modalRefs = {
+        event: makeAdminModal("eventAdminPanel", "ایجاد رویداد"),
+        add: makeAdminModal("memberCreatePanel", "افزودن عضو"),
+        members: makeAdminModal("membersManagePanel", "مدیریت اعضا"),
+        discounts: makeAdminModal("discountAdminPanel", "کدهای تخفیف Pro")
+    };
+    function openAdminModal(key) {
+        const item = modalRefs[key]; if (!item) return;
+        item.overlay.hidden = false; document.body.classList.add("admin-modal-open");
+    }
+    const tools = document.createElement("div"); tools.className = "admin-tools";
+    const toolDefs = [
+        ["event", "ایجاد رویداد", "اعلان برای حلقه‌های منتخب"],
+        ["add", "افزودن عضو", "ساخت حساب و تعیین حلقه"],
+        ["members", "اعضا و ویرایش", "جستجو، ویرایش و حذف اعضا"],
+        ["discounts", "کدهای تخفیف Pro", "ساخت و مدیریت کدهای تخفیف"]
+    ];
+    toolDefs.forEach(([key, title, description]) => {
+        if (key === "event" || key === "discounts") { if (!isAdmin) return; }
+        const button = document.createElement("button"); button.type = "button"; button.className = "admin-tool";
+        button.textContent = title; const small = document.createElement("small"); small.textContent = description; button.append(small);
+        button.addEventListener("click", () => openAdminModal(key)); tools.append(button);
+    });
+    document.getElementById("dashboard")?.append(tools);
+    // پنل‌ها فقط با انتخاب کارت باز می‌شوند؛ صفحهٔ اصلی خلوت می‌ماند.
+    document.querySelectorAll(".admin-modal").forEach(x => x.hidden = true);
+
+    const discountForm = document.getElementById("discountAdminForm");
+    const discountStatus = document.getElementById("discountAdminMessage");
+    const discountList = document.getElementById("discountCodesList");
+    const createdBox = document.getElementById("discountCreatedCode");
+    async function refreshDiscountCodes() {
+        discountList.textContent = "در حال دریافت کدها…";
+        try {
+            const data = await callWorker("listDiscountCodes", {}); discountList.replaceChildren();
+            if (!data.rows?.length) { discountList.textContent = "هنوز کدی ساخته نشده است."; return; }
+            data.rows.forEach(item => {
+                const row = document.createElement("div"); row.className = "discount-row";
+                const info = document.createElement("span"); info.textContent = `${item.code} — ${item.percent}% — ${item.used || 0}/${item.usageLimit} — انقضا: ${new Date(item.expiresAt).toLocaleString("fa-IR")}`;
+                const copy = document.createElement("button"); copy.type = "button"; copy.textContent = "کپی"; copy.addEventListener("click", () => navigator.clipboard?.writeText(item.code));
+                const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "حذف"; remove.addEventListener("click", async () => { if (!confirm(`کد ${item.code} حذف شود؟`)) return; await callWorker("deleteDiscountCode", { id: item.id }); await refreshDiscountCodes(); });
+                row.append(info, copy, remove); discountList.append(row);
+            });
+        } catch (e) { discountList.textContent = e.message || "دریافت کدها ناموفق بود."; }
+    }
+    document.getElementById("refreshDiscounts")?.addEventListener("click", refreshDiscountCodes);
+    discountForm?.addEventListener("submit", async e => {
+        e.preventDefault(); const submit = discountForm.querySelector('button[type="submit"]'); submit.disabled = true;
+        try {
+            const expiry = new Date(document.getElementById("discountExpiry").value);
+            const result = await callWorker("createDiscountCode", { percent: Number(document.getElementById("discountPercent").value), usageLimit: Number(document.getElementById("discountUsage").value), expiresAt: expiry.toISOString() });
+            createdBox.hidden = false; createdBox.replaceChildren();
+            const label = document.createElement("strong"); label.textContent = "کد جدید: " + result.discount.code;
+            const copy = document.createElement("button"); copy.type = "button"; copy.textContent = "کپی کد"; copy.addEventListener("click", () => navigator.clipboard?.writeText(result.discount.code));
+            const share = document.createElement("button"); share.type = "button"; share.textContent = "اشتراک‌گذاری"; share.addEventListener("click", async () => { const text = `کد تخفیف ${result.discount.percent} درصدی اشتراک Pro: ${result.discount.code}`; if (navigator.share) await navigator.share({ text }); else await navigator.clipboard?.writeText(text); });
+            createdBox.append(label, document.createTextNode(" "), copy, share);
+            discountStatus.textContent = "کد با موفقیت ساخته شد."; await refreshDiscountCodes();
+        } catch (err) { discountStatus.textContent = err.message || "ساخت کد ناموفق بود."; }
+        finally { submit.disabled = false; }
+    });
+    if (isAdmin) refreshDiscountCodes();
 
     renderDashboard();
 
