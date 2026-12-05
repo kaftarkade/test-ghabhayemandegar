@@ -3821,6 +3821,12 @@ const Notifier = (() => {
         return;
     }
 
+    let verifiedUserIds = new Set();
+    try {
+        const verifiedResult = await callServer({ action: "getVerifiedUsers" });
+        verifiedUserIds = new Set((verifiedResult.ids || []).map(String));
+    } catch (e) { console.warn("Verified badge list unavailable", e); }
+
     const isAdmin = account.$id === ADMIN_USER_ID;
     const labels = account.labels || [];
     const mgrLabel = labels.find(l => /^manager[1-5]$/.test(l));
@@ -4029,6 +4035,19 @@ const Notifier = (() => {
         if (last < text.length) element.appendChild(document.createTextNode(text.slice(last)));
     }
 
+    function appendVerifiedBadge(parent, userId) {
+        if (!verifiedUserIds || !verifiedUserIds.has(String(userId))) return;
+        const badge = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        badge.setAttribute("viewBox", "0 0 24 24"); badge.setAttribute("width", "17"); badge.setAttribute("height", "17");
+        badge.setAttribute("aria-label", "حساب تأییدشده"); badge.setAttribute("role", "img");
+        badge.style.cssText = "display:inline-block;vertical-align:-3px;margin-inline-start:5px;flex:none";
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("fill", "#1689e8"); path.setAttribute("d", "M12 1.8l2.5 1.4 2.9-.1 1.4 2.5 2.5 1.4-.1 2.9 1.4 2.5-1.4 2.5.1 2.9-2.5 1.4-1.4 2.5-2.9-.1L12 22.2l-2.5-1.4-2.9.1-1.4-2.5-2.5-1.4.1-2.9L1.4 12l1.4-2.5-.1-2.9 2.5-1.4 1.4-2.5 2.9.1z");
+        const check = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        check.setAttribute("d", "M7.2 12.2l3.1 3.1 6.7-6.7"); check.setAttribute("fill", "none"); check.setAttribute("stroke", "white"); check.setAttribute("stroke-width", "2.2"); check.setAttribute("stroke-linecap", "round"); check.setAttribute("stroke-linejoin", "round");
+        badge.append(path, check); parent.appendChild(badge);
+    }
+
     function parseContent(row) {
         const info = { text: "", fileId: "", kind: "", size: 0, reply: null, edited: false, fw: null, posterId: "", dur: 0, readBy: false };
         const raw = row.content || "";
@@ -4223,6 +4242,7 @@ const Notifier = (() => {
                 const sender = document.createElement("span");
                 sender.className = "chat-sender";
                 sender.textContent = row.display_name || "عضو";
+                appendVerifiedBadge(sender, row.owner_id);
                 const gr = groupRoles[row.owner_id];
                 if (gr) {
                     const tag = document.createElement("span");

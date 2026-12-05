@@ -816,6 +816,11 @@ html, body, button, input, textarea, select, option {
                     </select>
                 </div>
 
+                <div data-admin-only class="verified-control">
+                    <label><input id="editVerified" type="checkbox"> تیک آبی رسمی (فقط مدیر کل)</label>
+                    <small>این نشان فقط با تأیید مدیر کل نمایش داده می‌شود.</small>
+                </div>
+
                 <label for="editStatus">وضعیت عضویت</label>
                     <select id="editStatus">
                         <option value="active">فعال</option>
@@ -1538,6 +1543,10 @@ document.addEventListener("DOMContentLoaded", async function () {
                 status: data.status,
                 role: data.role
             });
+            const verifiedToggle = document.getElementById("editVerified");
+            if (verifiedToggle && document.querySelector('[data-admin-only]') && verifiedToggle.closest('[data-admin-only]').hidden !== true) {
+                await callWorker("setVerified", { rowId, verified: verifiedToggle.checked });
+            }
 
             showMessage(editMessage, "تغییرات ذخیره شد.", "#22c55e");
             editPanel.hidden = true;
