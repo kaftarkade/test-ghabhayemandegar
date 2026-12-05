@@ -3630,11 +3630,24 @@ const Notifier = (() => {
         render();
     }));
 
-    document.getElementById("searchToggle").addEventListener("click", () => {
-        searchBar.hidden = !searchBar.hidden;
-        if (!searchBar.hidden) searchInput.focus();
-        else closeSearch();
-    });
+    // دکمهٔ جستجوی سربرگ در نسخهٔ جدید به نوار پایین منتقل شده است.
+    // نبودن searchToggle نباید اجرای کل اسکریپت صفحهٔ اصلی را متوقف کند.
+    const searchToggle = document.getElementById("searchToggle");
+    if (searchToggle) {
+        searchToggle.addEventListener("click", () => {
+            searchBar.hidden = !searchBar.hidden;
+            if (!searchBar.hidden) searchInput.focus();
+            else closeSearch();
+        });
+    }
+
+    // پشتیبانی از لینک جستجو در نوار پایین و لینک مستقیم index.html?openSearch=1
+    const openSearchOnLoad = new URLSearchParams(location.search).get("openSearch") === "1";
+    if (openSearchOnLoad) {
+        searchBar.hidden = false;
+        setTimeout(() => searchInput.focus(), 0);
+        history.replaceState(null, "", location.pathname);
+    }
 
     function closeSearch() {
         searchBar.hidden = true;
@@ -4140,8 +4153,6 @@ const Notifier = (() => {
   const active=(data.rows||[]).filter(e=>new Date(e.eventDate)<=now).sort((a,b)=>new Date(b.eventDate)-new Date(a.eventDate))[0];
   if(active){document.getElementById("eventHomeTitle").textContent=active.title;document.getElementById("eventHomeDescription").textContent=active.description;document.getElementById("eventHomeBanner").classList.add("show");}
  }catch(e){ /* رویداد برای کاربران فاقد دسترسی یا بدون رویداد پنهان می‌ماند */ }
- const params=new URLSearchParams(location.search);
- if(params.get("openSearch")==="1"){const b=document.getElementById("searchToggle");if(b)b.click();history.replaceState(null,"",location.pathname);}
 })();
 </script>
 
