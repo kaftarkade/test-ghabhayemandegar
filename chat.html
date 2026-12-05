@@ -1333,6 +1333,18 @@ button.pc-dm { width: 100%; border: none; font: inherit; cursor: pointer; }
     font-size: 14px;
 }
 
+.chat-retry {
+    display: block;
+    margin: 0 auto 18px;
+    padding: 10px 20px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
 .chat-day {
     align-self: center;
     margin: 8px 0 4px;
@@ -4191,10 +4203,18 @@ const Notifier = (() => {
         if (!rows.length) {
             const empty = document.createElement("div");
             empty.className = "chat-empty";
-            empty.textContent = canSend
+            empty.textContent = loadErrorMessage || (canSend
                 ? "هنوز پیامی نیست؛ اولین پیام را بفرست."
-                : "هنوز اطلاعیه‌ای منتشر نشده است.";
+                : "هنوز اطلاعیه‌ای منتشر نشده است.");
             el.box.appendChild(empty);
+            if (loadErrorMessage) {
+                const retry = document.createElement("button");
+                retry.type = "button";
+                retry.className = "chat-retry";
+                retry.textContent = "تلاش دوباره";
+                retry.addEventListener("click", () => loadMessages());
+                el.box.appendChild(retry);
+            }
             return;
         }
 
@@ -4356,58 +4376,22 @@ const Notifier = (() => {
     /* ---------- دریافت از سرور ---------- */
 
     let loading = false;
+    let loadErrorMessage = "";
 
     async function loadMessages() {
         if (loading) return;
         loading = true;
 
         try {
-            const baseQueries = [
-                Appwrite.Query.orderDesc("$createdAt"),
-                Appwrite.Query.limit(100)
-            ];
-            let result = null;
-            let rows = null;
-            let firstQueryError = null;
-
-            // ابتدا مقدار تکی و سپس آرایه‌ای را امتحان می‌کنیم تا با هر دو
-            // شکل ورودی Query.equal در نسخه‌های مختلف SDK سازگار بماند.
-            try {
-                result = await appwriteTablesDB.listRows({
-                    databaseId: APPWRITE_DATABASE_ID,
-                    tableId: APPWRITE_MESSAGES_TABLE_ID,
-                    queries: [Appwrite.Query.equal("group_id", channelKey), ...baseQueries]
-                });
-                rows = Array.isArray(result && result.rows) ? result.rows
-                    : (Array.isArray(result && result.documents) ? result.documents : null);
-            } catch (error) {
-                firstQueryError = error;
-            }
-
-            if (!rows || rows.length === 0) {
-                try {
-                    const retry = await appwriteTablesDB.listRows({
-                        databaseId: APPWRITE_DATABASE_ID,
-                        tableId: APPWRITE_MESSAGES_TABLE_ID,
-                        queries: [Appwrite.Query.equal("group_id", [channelKey]), ...baseQueries]
-                    });
-                    const retryRows = Array.isArray(retry && retry.rows) ? retry.rows
-                        : (Array.isArray(retry && retry.documents) ? retry.documents : null);
-                    if (retryRows && retryRows.length) { result = retry; rows = retryRows; }
-                    else if (!rows) { result = retry; rows = retryRows; }
-                } catch (retryError) {
-                    if (!result) throw (firstQueryError || retryError);
-                }
-            }
-
-            if (!Array.isArray(rows)) {
-                throw new Error("پاسخ سرور فهرست پیام‌ها قابل خواندن نیست.");
-            }
+            // پیام‌ها از تابع امن Appwrite دریافت می‌شوند تا مشکلات مجوز/SDK مرورگر
+            // باعث خالی ماندن صفحه نشوند. تابع، دسترسی هر ردیف را سمت سرور کنترل می‌کند.
+            const response = await callServer({ action: "getMessages", groupKey: channelKey });
+            const rows = Array.isArray(response.rows) ? response.rows : null;
+            if (!rows) throw new Error("پاسخ سرور برای پیام‌ها معتبر نیست.");
 
             const cleared = ChatPrefs.clearedAt(channelKey);
             const serverRows = rows
-                .filter(r => r && r.record_type === "message" && r.group_id === channelKey && (!cleared || r.$createdAt > cleared))
-                .reverse();
+                .filter(r => r && r.record_type === "message" && r.group_id === channelKey && (!cleared || r.$createdAt > cleared));
             const serverIds = new Set(serverRows.map(r => r.$id));
             const newest = serverRows.length ? serverRows[serverRows.length - 1].$createdAt : "";
 
@@ -4421,6 +4405,7 @@ const Notifier = (() => {
             );
 
             currentRows = serverRows.concat(keep);
+            loadErrorMessage = "";
             if (!el.status.textContent.startsWith("گزارش")) el.status.textContent = "";
             render();
 
@@ -4440,7 +4425,10 @@ const Notifier = (() => {
                 return;
             }
             console.error("Load messages error:", error);
-            notify("خطا در دریافت پیام‌ها؛ اتصال اینترنت را بررسی کن.");
+            loadErrorMessage = "دریافت پیام‌ها ناموفق بود. اتصال یا دسترسی سرور را بررسی کن.";
+            lastSignature = null;
+            render(true);
+            notify("خطا در دریافت پیام‌ها؛ برای تلاش دوباره دکمهٔ داخل صفحه را بزن.");
         } finally {
             loading = false;
         }

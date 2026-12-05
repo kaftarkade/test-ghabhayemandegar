@@ -1496,6 +1496,11 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.getElementById("editRing").value = data.ring;
         document.getElementById("editStatus").value = data.status;
         document.getElementById("editRole").value = data.role;
+        // وضعیت تیک رسمی از همان رکورد عضو خوانده می‌شود تا با بازکردن فرم پاک نشود.
+        let savedMemberContent = {};
+        try { savedMemberContent = JSON.parse(member.content || "{}"); } catch (_) {}
+        const verifiedToggle = document.getElementById("editVerified");
+        if (verifiedToggle) verifiedToggle.checked = savedMemberContent.verified === true;
 
         showMessage(editMessage, "");
         editPanel.hidden = false;
