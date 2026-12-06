@@ -64,8 +64,8 @@ footer{color:var(--muted);font-size:.85rem;padding:10px 0 26px}
 <section class="section"><h2>امکانات اشتراک</h2><div class="features">
 <div class="feature"><strong>نشان اختصاصی Pro</strong><p>نمایش نشان ویژه کنار نام در گفتگوها.</p></div>
 <div class="feature"><strong>تغییر نام</strong><p>انتخاب نام نمایشی و نمایش آن در گفتگوها.</p></div>
-<div class="feature"><strong>فونت‌های متنوع</strong><p>انتخاب فونت اصلی پیام‌رسان.</p></div>
-<div class="feature"><strong>تم رنگی</strong><p>شخصی‌سازی رنگ‌های رابط کاربری.</p></div>
+<div class="feature"><strong>فونت‌های متنوع</strong><p>انتخاب وزیرمتن، Tahoma، Arial یا فونت پیش‌فرض دستگاه از بخش ظاهر پروفایل.</p></div>
+<div class="feature"><strong>تم رنگی</strong><p>انتخاب رنگ‌های اختصاصی از بخش ظاهر پروفایل؛ رنگ سبز برای همهٔ حساب‌ها در دسترس است.</p></div>
 <div class="feature"><strong>۴ حساب روی یک دستگاه</strong><p>مدیریت هم‌زمان چند حساب کاربری.</p></div>
 <div class="feature"><strong>آپلود تا ۱۰۰ مگابایت</strong><p>افزایش سقف حجم فایل، پس از فعال‌سازی سمت سرور.</p></div>
 <div class="feature"><strong>چند عکس پروفایل</strong><p>افزودن و انتخاب تصاویر پروفایل.</p></div>
@@ -83,7 +83,7 @@ footer{color:var(--muted);font-size:.85rem;padding:10px 0 26px}
 <label class="plan"><input type="radio" name="plan" value="2year" data-price="700000"><span>۲ سال</span><small>۷۰۰,۰۰۰ تومان</small></label>
 <label class="plan"><input type="radio" name="plan" value="forever" data-price="986000"><span>دائمی</span><small>۹۸۶,۰۰۰ تومان</small></label>
 </div></section>
-<section class="section"><h2>کد تخفیف</h2><div class="coupon"><input id="coupon" placeholder="کد تخفیف را وارد کنید" autocomplete="off"><button type="button" id="couponApply">بررسی</button></div><p id="couponStatus" class="notice" style="margin-top:10px">کد تخفیف برای اشتراک یک‌ماهه و بیشتر قابل بررسی است.</p></section>
+<section class="section"><h2>کد تخفیف</h2><div class="coupon"><input id="coupon" placeholder="کد تخفیف را وارد کنید" autocomplete="off"><button type="button" id="couponApply">بررسی</button></div><p id="couponStatus" class="notice" style="margin-top:10px">کد تخفیف برای اشتراک یک‌ماهه و بیشتر قابل بررسی است.</p><p id="proFinalPrice" class="notice">مبلغ نهایی: —</p></section>
 <section class="section"><h2>شرایط و ضوابط اشتراک</h2><div class="terms">
 <p><b>بند ۱.</b> در صورت تخلف و مسدود شدن حساب توسط تیم محتوایی، دسترسی به امکانات Pro نیز قطع خواهد شد.</p>
 <p><b>بند ۲.</b> اگر حساب به اشتباه مسدود شود، پس از بررسی تیم محتوایی اشتراک بازگردانده خواهد شد.</p>
@@ -106,37 +106,59 @@ footer{color:var(--muted);font-size:.85rem;padding:10px 0 26px}
 </div>
 <script>
 const checkbox=document.getElementById("termsAccepted"),buy=document.getElementById("buyBtn"),dialog=document.getElementById("confirmDialog");
-checkbox.addEventListener("change",()=>buy.disabled=!checkbox.checked);
-buy.addEventListener("click",()=>{if(checkbox.checked)dialog.classList.add("show");});
-document.getElementById("cancelDialog").addEventListener("click",()=>dialog.classList.remove("show"));
-document.getElementById("confirmDialogBtn").addEventListener("click",()=>{
- dialog.classList.remove("show");
- alert("پرداخت هنوز فعال نیست. این صفحه فقط پیش‌نمایش امکانات اشتراک است.");
-});
-dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.classList.remove("show")});
-let appliedDiscount=null;
-const PLAN_LABELS={day:"day",week:"week",month:"month","2month":"2month",year:"year","2year":"2year",forever:"forever"};
 const PLAN_PRICES={day:20000,week:50000,month:150000,"2month":250000,year:500000,"2year":700000,forever:986000};
 function currentPlan(){return document.querySelector('input[name="plan"]:checked')?.value||"";}
 function priceText(n){return Math.round(n).toLocaleString("fa-IR")+" تومان";}
-const planBox=document.getElementById("plans"),couponInput=document.getElementById("coupon"),couponStatus=document.getElementById("couponStatus");
-function updateCouponPrice(){const plan=currentPlan();if(!plan)return;const base=PLAN_PRICES[plan];if(appliedDiscount){const final=Math.round(base*(100-appliedDiscount.percent)/100);couponStatus.textContent=`تخفیف ${appliedDiscount.percent}٪ اعمال شد؛ مبلغ پس از تخفیف: ${priceText(final)} (قیمت پایه: ${priceText(base)})`;} }
-planBox.addEventListener("change",()=>{appliedDiscount=null;couponStatus.textContent=currentPlan()==="day"||currentPlan()==="week"?"کد تخفیف فقط برای اشتراک یک‌ماهه و بیشتر قابل استفاده است.":"برای اعمال کد، آن را بررسی کنید.";});
+const planBox=document.getElementById("plans"),couponInput=document.getElementById("coupon"),couponStatus=document.getElementById("couponStatus"),priceBox=document.getElementById("proFinalPrice");
+let appliedDiscount=null;
+function updateCouponPrice(){
+ const plan=currentPlan(); if(!plan)return;
+ const base=PLAN_PRICES[plan], final=appliedDiscount?Math.round(base*(100-appliedDiscount.percent)/100):base;
+ if(priceBox)priceBox.textContent="مبلغ نهایی: "+priceText(final)+(appliedDiscount?" (با "+appliedDiscount.percent+"٪ تخفیف)":"");
+ if(appliedDiscount)couponStatus.textContent=`تخفیف ${appliedDiscount.percent}٪ اعمال شد؛ مبلغ نهایی: ${priceText(final)} (قیمت پایه: ${priceText(base)})`;
+}
+async function callPro(action,payload={}){
+ const client=new Appwrite.Client().setEndpoint("https://cloud.appwrite.io/v1").setProject("6ad8c664000392442826");
+ const account=new Appwrite.Account(client),functions=new Appwrite.Functions(client); await account.get();
+ const execution=await functions.createExecution({functionId:"fani-admin",body:JSON.stringify({action,...payload}),async:false,method:"POST",headers:{"content-type":"application/json"}});
+ let data={};try{data=JSON.parse(execution.responseBody||"{}")}catch(_){}
+ if(execution.status==="failed"||!data.success)throw Error(data.error||"ارتباط با سرور ناموفق بود.");
+ return data;
+}
+(async function showSuperAdminEntitlement(){
+ try{const data=await callPro("getEntitlements");
+  if(data.isSuperAdmin&&data.isPro){const note=document.createElement("p");note.className="notice";note.textContent="حساب مدیر کل: تمام مزایای Pro برای این حساب فعال است و نشان Pro نمایش داده نمی‌شود.";document.querySelector("main")?.prepend(note);buy.disabled=true;buy.textContent="امکانات Pro برای مدیر کل فعال است";}
+ }catch(e){console.warn("دریافت وضعیت Pro ممکن نشد",e);}
+})();
+checkbox.addEventListener("change",()=>buy.disabled=!checkbox.checked);
+buy.addEventListener("click",()=>{if(checkbox.checked)dialog.classList.add("show");});
+document.getElementById("cancelDialog").addEventListener("click",()=>dialog.classList.remove("show"));
+document.getElementById("confirmDialogBtn").addEventListener("click",async()=>{
+ const plan=currentPlan(); if(!plan){alert("ابتدا مدت اشتراک را انتخاب کنید.");return;}
+ const button=document.getElementById("confirmDialogBtn");button.disabled=true;button.textContent="در حال ثبت…";
+ try{
+  const result=await callPro("createProPurchaseRequest",{plan,code:appliedDiscount?.code||"",termsAccepted:checkbox.checked});
+  dialog.classList.remove("show");
+  alert("درخواست خرید شما ثبت شد. مبلغ نهایی "+priceText(result.finalPrice)+" است. پس از پرداخت خارج از برنامه، مدیر کل درخواست را بررسی و اشتراک را فعال می‌کند.");
+ }catch(e){alert(e.message||"ثبت درخواست ناموفق بود.");}
+ finally{button.disabled=false;button.textContent="تأیید";}
+});
+dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.classList.remove("show")});
+planBox.addEventListener("change",()=>{
+ appliedDiscount=null;const plan=currentPlan();
+ couponStatus.textContent=(plan==="day"||plan==="week")?"کد تخفیف فقط برای اشتراک یک‌ماهه و بیشتر قابل استفاده است.":"برای اعمال کد، آن را بررسی کنید.";
+ updateCouponPrice();
+});
 document.getElementById("couponApply").addEventListener("click",async()=>{
  const plan=currentPlan(),code=couponInput.value.trim();appliedDiscount=null;
  if(!plan){couponStatus.textContent="ابتدا مدت اشتراک را انتخاب کنید.";return;}
  if(plan==="day"||plan==="week"){couponStatus.textContent="کد تخفیف فقط برای اشتراک یک‌ماهه و بیشتر قابل استفاده است.";return;}
  if(!code){couponStatus.textContent="کد تخفیف را وارد کنید.";return;}
  couponStatus.textContent="در حال بررسی کد…";
- try{
-  const client=new Appwrite.Client().setEndpoint("https://cloud.appwrite.io/v1").setProject("6ad8c664000392442826");
-  const account=new Appwrite.Account(client),functions=new Appwrite.Functions(client);await account.get();
-  const execution=await functions.createExecution({functionId:"fani-admin",body:JSON.stringify({action:"checkDiscountCode",code,plan}),async:false,method:"POST",headers:{"content-type":"application/json"}});
-  let data={};try{data=JSON.parse(execution.responseBody||"{}")}catch(_){}
-  if(execution.status==="failed"||!data.success)throw Error(data.error||"کد معتبر نیست.");
-  appliedDiscount=data;updateCouponPrice();
- }catch(e){couponStatus.textContent=e.message||"بررسی کد ناموفق بود.";}
+ try{const data=await callPro("checkDiscountCode",{code,plan});appliedDiscount=data;updateCouponPrice();}
+ catch(e){couponStatus.textContent=e.message||"بررسی کد ناموفق بود.";}
 });
+updateCouponPrice();
 </script>
 <script>
 // تبدیل بخش‌ها به مراحل بازشونده؛ مرحلهٔ امکانات به‌صورت پیش‌فرض باز است.

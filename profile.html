@@ -1110,6 +1110,15 @@ button.pc-dm { width: 100%; border: none; font: inherit; cursor: pointer; }
 
 .pf-mini { border: none; border-radius: 12px; padding: 8px 14px; background: var(--green); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
 .pf-mini[hidden] { display: none; }
+.account-saved-row { display:flex; align-items:center; gap:10px; padding:10px; margin:4px 6px; border:1px solid var(--border); border-radius:15px; }
+.account-saved-avatar { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; border-radius:50%; background:var(--green-light); color:var(--green-dark); font-weight:900; }
+.account-saved-meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.account-saved-meta b { font-size:13px; overflow-wrap:anywhere; }
+.account-saved-meta small { color:var(--muted); font-size:11px; direction:ltr; text-align:right; }
+.account-saved-actions { display:flex; gap:5px; flex-wrap:wrap; }
+.account-saved-actions button { border:0; border-radius:10px; padding:7px 9px; background:var(--green-light); color:var(--green-dark); font:inherit; font-size:11px; font-weight:800; cursor:pointer; }
+.account-saved-actions button.remove { background:#fee2e2; color:#b91c1c; }
+.account-saved-actions button:disabled { opacity:.55; cursor:default; }
 
 /* کلید روشن/خاموش */
 .pf-switch {
@@ -1131,6 +1140,7 @@ button.pc-dm { width: 100%; border: none; font: inherit; cursor: pointer; }
     box-shadow: 0 0 0 2px var(--border); transition: transform .2s ease, box-shadow .2s ease;
 }
 .pf-color.active { box-shadow: 0 0 0 3px var(--text); transform: scale(1.12); }
+.pf-color:disabled { opacity: .38; cursor: not-allowed; filter: grayscale(.25); }
 
 .pf-foot { text-align: center; color: var(--muted); font-size: 12px; margin: 18px 0 0; }
 
@@ -1420,6 +1430,15 @@ html, body, button, input, textarea, select, option {
         </div>
     </section>
 
+    <section class="pf-card" id="proPhotoGallery" hidden>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <h3 class="pf-card-title" style="margin:0">گالری عکس‌های پروفایل <span style="font-size:11px;color:var(--muted,#888)">Pro</span></h3>
+            <button type="button" id="addProPhoto" class="pc-dm" style="padding:8px 12px">افزودن عکس</button>
+        </div>
+        <p class="pf-help">تا ۵ عکس می‌توانی نگه داری. با انتخاب هر عکس، همان عکس اصلی پروفایلت می‌شود.</p>
+        <div id="proPhotoItems" style="display:flex;gap:10px;overflow-x:auto;padding:8px 0"></div>
+    </section>
+
     <section class="pf-card">
         <h3 class="pf-card-title">اطلاعات</h3>
 
@@ -1494,6 +1513,18 @@ html, body, button, input, textarea, select, option {
             <span class="pf-row-body"><b>رنگ برنامه</b></span>
         </div>
         <div class="pf-colors" id="pfColors"></div>
+        <div class="pf-row static" style="padding-bottom:4px">
+            <span class="pf-row-icon" aria-hidden="true">Aa</span>
+            <span class="pf-row-body"><b>فونت پیام‌رسان</b><small id="fontAccessHint">انتخاب فونت اختصاصی برای حساب Pro</small></span>
+        </div>
+        <div style="padding:0 14px 14px">
+            <select id="proFontSelect" class="pf-field" style="margin:0" aria-label="انتخاب فونت">
+                <option value="Vazirmatn">وزیرمتن</option>
+                <option value="Tahoma">Tahoma</option>
+                <option value="Arial">Arial</option>
+                <option value="system-ui">فونت پیش‌فرض دستگاه</option>
+            </select>
+        </div>
     </section>
 
     <section class="pf-card">
@@ -1502,6 +1533,16 @@ html, body, button, input, textarea, select, option {
             <span class="pf-row-body"><b>اشتراک Pro</b><small>مشاهده امکانات و شرایط اشتراک</small></span>
             <span class="pf-row-edit" aria-hidden="true">←</span>
         </a>
+    </section>
+
+    <section class="pf-card" id="accountSwitcherCard">
+        <h3 class="pf-card-title">حساب‌های این دستگاه <span style="font-size:11px;color:var(--muted)">حداکثر ۴ حساب</span></h3>
+        <div id="savedAccountsList" aria-live="polite"></div>
+        <button type="button" class="pf-row" id="addAnotherAccount">
+            <span class="pf-row-icon" aria-hidden="true">＋</span>
+            <span class="pf-row-body"><b>افزودن حساب دیگر</b><small>بدون ذخیره‌کردن رمز یا کد ملی</small></span>
+            <span class="pf-row-edit" aria-hidden="true">←</span>
+        </button>
     </section>
 
     <section class="pf-card" id="devicesCard">
@@ -1895,6 +1936,7 @@ async function loadProfiles(ids) {
                     name: row.display_name || "",
                     bio: content.bio || "",
                     avatar: content.avatar || "",
+                    avatarGallery: Array.isArray(content.avatarGallery) ? content.avatarGallery.slice(0, 5) : (content.avatar ? [content.avatar] : []),
                     un: content.un || "",
                     ph: content.hp ? "" : (content.ph || ""),
                     hp: !!content.hp
@@ -3339,6 +3381,75 @@ const Notifier = (() => {
 
     const me = account.$id;
     const labels = account.labels || [];
+
+    // فهرست حداکثر چهار هویت روی همین دستگاه؛ هیچ رمز/کد ملی ذخیره نمی‌شود.
+    const ACCOUNT_LIST_KEY = "faniSavedAccountsV1";
+    function readSavedAccounts() {
+        try {
+            const value = JSON.parse(localStorage.getItem(ACCOUNT_LIST_KEY) || "[]");
+            return Array.isArray(value) ? value.filter(x => x && typeof x.id === "string").slice(0, 4) : [];
+        } catch (_) { return []; }
+    }
+    function saveCurrentIdentity() {
+        if (me === ADMIN_USER_ID) return [];
+        const list = readSavedAccounts().filter(x => x.id !== me);
+        list.unshift({ id: me, name: account.name || "کاربر", phone: (account.prefs && account.prefs.phone) || "" });
+        const limited = list.slice(0, 4);
+        localStorage.setItem(ACCOUNT_LIST_KEY, JSON.stringify(limited));
+        return limited;
+    }
+    function renderSavedAccounts() {
+        const card = $("accountSwitcherCard");
+        if (!card) return;
+        if (me === ADMIN_USER_ID) { card.hidden = true; return; }
+        const list = saveCurrentIdentity();
+        const host = $("savedAccountsList");
+        host.replaceChildren();
+        list.forEach(item => {
+            const row = document.createElement("div"); row.className = "account-saved-row";
+            const avatar = document.createElement("span"); avatar.className = "account-saved-avatar"; avatar.textContent = (item.name || "؟").trim().charAt(0) || "؟";
+            const meta = document.createElement("span"); meta.className = "account-saved-meta";
+            const name = document.createElement("b"); name.textContent = item.name || "کاربر";
+            const phone = document.createElement("small"); phone.textContent = item.phone || "شماره ثبت‌شده";
+            meta.append(name, phone);
+            const actions = document.createElement("span"); actions.className = "account-saved-actions";
+            const active = item.id === me;
+            const switchBtn = document.createElement("button"); switchBtn.type = "button"; switchBtn.textContent = active ? "حساب فعلی" : "ورود"; switchBtn.disabled = active;
+            switchBtn.addEventListener("click", async () => {
+                if (!confirm("برای ورود به این حساب، شماره موبایل و کد ملی همان حساب را دوباره وارد می‌کنی. ادامه می‌دهی؟")) return;
+                localStorage.setItem("faniSwitchTarget", item.id);
+                try { await appwriteAccount.deleteSession({ sessionId: "current" }); } catch (_) {}
+                localStorage.removeItem("loggedIn"); localStorage.removeItem("memoryUser");
+                location.href = "login.html?switch=1";
+            });
+            actions.appendChild(switchBtn);
+            if (!active) {
+                const removeBtn = document.createElement("button"); removeBtn.type = "button"; removeBtn.className = "remove"; removeBtn.textContent = "حذف";
+                removeBtn.addEventListener("click", () => {
+                    if (!confirm("این حساب فقط از فهرست این دستگاه حذف شود؟ خود حساب و اطلاعاتش حذف نمی‌شود.")) return;
+                    const next = readSavedAccounts().filter(x => x.id !== item.id);
+                    localStorage.setItem(ACCOUNT_LIST_KEY, JSON.stringify(next)); renderSavedAccounts();
+                });
+                actions.appendChild(removeBtn);
+            }
+            row.append(avatar, meta, actions); host.appendChild(row);
+        });
+        const add = $("addAnotherAccount");
+        add.disabled = list.length >= 4;
+        add.style.opacity = list.length >= 4 ? ".5" : "1";
+        const note = card.querySelector(".pf-card-title span");
+        if (note) note.textContent = list.length + " از ۴ حساب";
+    }
+    renderSavedAccounts();
+    $("addAnotherAccount")?.addEventListener("click", async () => {
+        const list = readSavedAccounts();
+        if (list.length >= 4) { alert("حداکثر چهار حساب روی این دستگاه قابل نگهداری است."); return; }
+        if (!confirm("برای افزودن حساب، از حساب فعلی خارج می‌شوی؛ بعداً می‌توانی دوباره به آن برگردی. ادامه می‌دهی؟")) return;
+        localStorage.removeItem("faniSwitchTarget");
+        try { await appwriteAccount.deleteSession({ sessionId: "current" }); } catch (_) {}
+        localStorage.removeItem("loggedIn"); localStorage.removeItem("memoryUser");
+        location.href = "login.html?add=1";
+    });
     const isAdmin = me === ADMIN_USER_ID;
     const ringKey = labels.find(l => /^ring[1-5]$/.test(l)) || "";
     const isManager = labels.some(l => /^manager[1-5]$/.test(l));
@@ -3437,15 +3548,23 @@ const Notifier = (() => {
     /* ---------- بیوگرافی و آیدی ---------- */
 
     $("rowBio").addEventListener("click", async () => {
+        let isPro = false;
+        try { const ent = await callServer({ action: "getEntitlements" }); isPro = ent.isPro === true; }
+        catch (_) { appToast("وضعیت اشتراک دریافت نشد؛ دوباره تلاش کن."); return; }
+        const maxBio = isPro ? 300 : 150;
         const ok = await askText({
-            title: "بیوگرافی", multiline: true, maxLength: 150, value: profile.bio || "",
-            placeholder: "چند کلمه دربارهٔ خودت...", help: "حداکثر ۱۵۰ کاراکتر",
+            title: "بیوگرافی", multiline: true, maxLength: maxBio, value: profile.bio || "",
+            placeholder: "چند کلمه دربارهٔ خودت...", help: `حداکثر ${maxBio} کاراکتر${isPro ? " · ویژه Pro" : ""}`,
             onSave: async value => { await callServer({ action: "updateProfile", bio: value }); }
         });
         if (ok) { await loadProfile(); appToast("بیوگرافی ذخیره شد.", true); }
     });
 
     $("rowUn").addEventListener("click", async () => {
+        let isPro = false;
+        try { const ent = await callServer({ action: "getEntitlements" }); isPro = ent.isPro === true; }
+        catch (_) { appToast("وضعیت اشتراک دریافت نشد؛ دوباره تلاش کن."); return; }
+        if (!isPro) { appToast("تغییر آیدی فقط برای کاربران Pro فعال است."); return; }
         const ok = await askText({
             title: "آیدی", maxLength: 20, ltr: true, value: profile.un || "", placeholder: "my_id",
             help: "۳ تا ۲۰ حرف انگلیسی، عدد یا _ ؛ با حرف شروع شود.",
@@ -3576,6 +3695,65 @@ const Notifier = (() => {
         input.click();
     }
 
+    async function renderProPhotoGallery() {
+        const section = $("proPhotoGallery");
+        const items = $("proPhotoItems");
+        if (!section || !items) return;
+        let isPro = false;
+        try { const ent = await callServer({ action: "getEntitlements" }); isPro = ent.isPro === true; } catch (_) {}
+        section.hidden = !isPro;
+        section.style.display = isPro ? "" : "none";
+        if (!isPro) return;
+        items.replaceChildren();
+        const gallery = Array.isArray(profile.avatarGallery) && profile.avatarGallery.length
+            ? profile.avatarGallery.slice(0, 5) : (profile.avatar ? [profile.avatar] : []);
+        for (const fileId of gallery) {
+            const wrap = document.createElement("div");
+            wrap.style.cssText = "flex:0 0 94px;display:flex;flex-direction:column;gap:5px;align-items:center";
+            const img = document.createElement("img");
+            img.alt = "عکس پروفایل";
+            img.style.cssText = "width:78px;height:78px;object-fit:cover;border-radius:16px;border:2px solid " + (profile.avatar === fileId ? "var(--primary,#16a34a)" : "var(--border,#ddd)");
+            try { img.src = await fileBlobUrl(fileId); } catch (_) { continue; }
+            img.title = profile.avatar === fileId ? "عکس اصلی" : "انتخاب به‌عنوان عکس اصلی";
+            img.addEventListener("click", async () => {
+                if (profile.avatar === fileId) { try { openImageViewer(img.src, "profile", fileId); } catch (_) {} return; }
+                try {
+                    await callServer({ action: "updateProfile", setPrimaryAvatarPhotoId: fileId });
+                    await loadProfile(); await renderProPhotoGallery();
+                    appToast("عکس اصلی تغییر کرد.", true);
+                } catch (error) { appToast(error.message || "تغییر عکس انجام نشد."); }
+            });
+            const remove = document.createElement("button");
+            remove.type = "button"; remove.textContent = "حذف";
+            remove.style.cssText = "border:0;border-radius:8px;padding:4px 10px;background:var(--danger,#b91c1c);color:white";
+            remove.addEventListener("click", async () => {
+                if (!confirm("این عکس از گالری حذف شود؟")) return;
+                try { await callServer({ action: "updateProfile", removeAvatarPhotoFileId: fileId }); await loadProfile(); await renderProPhotoGallery(); appToast("عکس حذف شد.", true); }
+                catch (error) { appToast(error.message || "حذف عکس انجام نشد."); }
+            });
+            wrap.append(img, remove); items.appendChild(wrap);
+        }
+        if (!gallery.length) items.textContent = "هنوز عکسی در گالری نیست.";
+        $("addProPhoto").disabled = gallery.length >= 5;
+        $("addProPhoto").textContent = gallery.length >= 5 ? "گالری تکمیل است" : "افزودن عکس";
+    }
+
+    $("addProPhoto").addEventListener("click", async () => {
+        const ent = await callServer({ action: "getEntitlements" }).catch(() => null);
+        if (!ent || ent.isPro !== true) { appToast("این قابلیت مخصوص Pro است."); return; }
+        const input = document.createElement("input"); input.type = "file"; input.accept = "image/*";
+        input.addEventListener("change", async () => {
+            const file = input.files && input.files[0]; if (!file) return;
+            const blob = await openCrop(file); if (!blob) return;
+            try {
+                const fileId = await uploadToBucket(new File([blob], "profile-gallery.jpg", { type: "image/jpeg" }));
+                await callServer({ action: "updateProfile", addAvatarPhotoFileId: fileId });
+                await loadProfile(); await renderProPhotoGallery(); appToast("عکس به گالری اضافه شد.", true);
+            } catch (error) { appToast(error.message || "افزودن عکس انجام نشد."); }
+        });
+        input.click();
+    });
+
     $("changePhoto").addEventListener("click", chooseAndUpload);
 
     $("avatarBtn").addEventListener("click", () => {
@@ -3652,15 +3830,45 @@ const Notifier = (() => {
     });
 
     const colorsBox = $("pfColors");
+    let appearanceIsPro = false;
+    async function loadAppearanceEntitlements() {
+        try {
+            const ent = await callServer({ action: "getEntitlements" });
+            appearanceIsPro = ent.isPro === true;
+        } catch (_) {
+            appearanceIsPro = false;
+        }
+        const currentTheme = localStorage.getItem("themeColor") || "green";
+        if (!appearanceIsPro && currentTheme !== "green") {
+            localStorage.setItem("themeColor", "green");
+            AppTheme.apply();
+        }
+        const fontSelect = $("proFontSelect");
+        const savedFont = localStorage.getItem("appFont") || "Vazirmatn";
+        if (!appearanceIsPro && savedFont !== "Vazirmatn") {
+            localStorage.setItem("appFont", "Vazirmatn");
+            AppTheme.apply();
+        }
+        fontSelect.value = localStorage.getItem("appFont") || "Vazirmatn";
+        fontSelect.disabled = !appearanceIsPro;
+        $("fontAccessHint").textContent = appearanceIsPro
+            ? "فونت انتخابی در صفحه‌های سازگار پیام‌رسان اعمال می‌شود."
+            : "انتخاب فونت اختصاصی ویژهٔ کاربران Pro است.";
+        paintColors();
+    }
     function paintColors() {
         const current = localStorage.getItem("themeColor") || "green";
         colorsBox.replaceChildren();
         Object.entries(AppTheme.THEMES).forEach(([name, t]) => {
-            const b = ui("button", "pf-color" + (name === current ? " active" : ""));
+            const locked = !appearanceIsPro && name !== "green";
+            const b = ui("button", "pf-color" + (name === current ? " active" : "") + (locked ? " locked" : ""));
             b.type = "button";
             b.style.background = t.g;
-            b.setAttribute("aria-label", name);
+            b.disabled = locked;
+            b.setAttribute("aria-label", locked ? name + " · ویژه Pro" : name);
+            b.title = locked ? "این رنگ ویژهٔ کاربران Pro است" : name;
             b.addEventListener("click", () => {
+                if (locked) { appToast("انتخاب رنگ‌های اختصاصی فقط برای کاربران Pro فعال است."); return; }
                 localStorage.setItem("themeColor", name);
                 AppTheme.apply();
                 paintColors();
@@ -3668,7 +3876,15 @@ const Notifier = (() => {
             colorsBox.appendChild(b);
         });
     }
-    paintColors();
+    $("proFontSelect").addEventListener("change", event => {
+        if (!appearanceIsPro) { event.target.value = "Vazirmatn"; appToast("انتخاب فونت فقط برای کاربران Pro فعال است."); return; }
+        const allowed = ["Vazirmatn", "Tahoma", "Arial", "system-ui"];
+        const font = allowed.includes(event.target.value) ? event.target.value : "Vazirmatn";
+        localStorage.setItem("appFont", font);
+        AppTheme.apply();
+        appToast("فونت برنامه تغییر کرد.", true);
+    });
+    loadAppearanceEntitlements();
 
     /* ---------- خروج ---------- */
 

@@ -2344,6 +2344,7 @@ async function loadProfiles(ids) {
                     name: row.display_name || "",
                     bio: content.bio || "",
                     avatar: content.avatar || "",
+                    avatarGallery: Array.isArray(content.avatarGallery) ? content.avatarGallery.slice(0, 5) : (content.avatar ? [content.avatar] : []),
                     un: content.un || "",
                     ph: content.hp ? "" : (content.ph || ""),
                     hp: !!content.hp
@@ -3774,8 +3775,25 @@ const Notifier = (() => {
 
 (async function () {
     const POLL_MS = 5000; // پشتیبان؛ پیام‌ها اصلاً از طریق Realtime لحظه‌ای می‌رسند
-    const MAX_VIDEO = 25 * 1024 * 1024;
-    const MAX_IMAGE = 15 * 1024 * 1024;
+    // سقف پیوست پیام: عادی ۲۰ مگابایت، Pro و مدیر کل ۱۰۰ مگابایت.
+    const MAX_NORMAL_UPLOAD = 20 * 1024 * 1024;
+    const MAX_PRO_UPLOAD = 100 * 1024 * 1024;
+    let chatUploadLimit = MAX_NORMAL_UPLOAD;
+    let chatUploadEntitlementLoaded = false;
+
+    async function refreshChatUploadLimit() {
+        if (chatUploadEntitlementLoaded) return chatUploadLimit;
+        try {
+            const ent = await callServer({ action: "getEntitlements" });
+            chatUploadLimit = ent && ent.isPro === true ? MAX_PRO_UPLOAD : MAX_NORMAL_UPLOAD;
+            chatUploadEntitlementLoaded = true;
+        } catch (error) {
+            // در صورت خطای سرور، حالت امن: محدودیت حساب عادی.
+            chatUploadLimit = MAX_NORMAL_UPLOAD;
+            chatUploadEntitlementLoaded = true;
+        }
+        return chatUploadLimit;
+    }
     const REPORT_REASONS = ["محتوای نامناسب", "توهین یا آزار", "هرزنامه یا تبلیغ", "سایر"];
 
     const el = {
@@ -3834,9 +3852,16 @@ const Notifier = (() => {
     }
 
     let verifiedUserIds = new Set();
+    let verifiedGroupIds = new Set();
+    let verifiedChannelIds = new Set();
     try {
-        const verifiedResult = await callServer({ action: "getVerifiedUsers" });
+        const [verifiedResult, entityResult] = await Promise.all([
+            callServer({ action: "getVerifiedUsers" }),
+            callServer({ action: "getVerifiedEntities" })
+        ]);
         verifiedUserIds = new Set((verifiedResult.ids || []).map(String));
+        verifiedGroupIds = new Set((entityResult.groups || []).map(String));
+        verifiedChannelIds = new Set((entityResult.channels || []).map(String));
     } catch (e) { console.warn("Verified badge list unavailable", e); }
 
     const isAdmin = account.$id === ADMIN_USER_ID;
@@ -3986,6 +4011,12 @@ const Notifier = (() => {
         if (!groupId) return;
         try {
             const info = await callServer({ action: "groupInfo", id: groupId });
+            if (info.isChannel) {
+                canSend = !!info.owner && info.owner === me;
+                el.subtitle.textContent = "کانال اختصاصی";
+                el.description.textContent = "فقط سازنده می‌تواند در این کانال محتوا منتشر کند.";
+                document.title = el.title.textContent + " | کانال";
+            }
             (info.members || []).forEach(m => {
                 if (m.role === "owner") groupRoles[m.id] = { title: "سازنده" };
                 else if (m.role === "admin") groupRoles[m.id] = { title: m.title || "مدیر" };
@@ -4058,6 +4089,25 @@ const Notifier = (() => {
         const check = document.createElementNS("http://www.w3.org/2000/svg", "path");
         check.setAttribute("d", "M7.2 12.2l3.1 3.1 6.7-6.7"); check.setAttribute("fill", "none"); check.setAttribute("stroke", "white"); check.setAttribute("stroke-width", "2.2"); check.setAttribute("stroke-linecap", "round"); check.setAttribute("stroke-linejoin", "round");
         badge.append(path, check); parent.appendChild(badge);
+    }
+
+    function paintVerifiedEntityBadge() {
+        const heading = el.title;
+        if (!heading) return;
+        heading.querySelectorAll(".verified-entity-badge").forEach(node => node.remove());
+        const id = groupId || channelProfileId;
+        const verified = groupId ? verifiedGroupIds.has(String(groupId)) : (channelProfileId && verifiedChannelIds.has(String(channelProfileId)));
+        if (!id || !verified) return;
+        const badge = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        badge.classList.add("verified-entity-badge");
+        badge.setAttribute("viewBox", "0 0 24 24"); badge.setAttribute("width", "18"); badge.setAttribute("height", "18");
+        badge.setAttribute("role", "img"); badge.setAttribute("aria-label", "گروه یا کانال رسمی تأییدشده");
+        badge.style.cssText = "display:inline-block;vertical-align:-3px;margin-inline-start:6px;flex:none";
+        const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        shape.setAttribute("fill", "#1689e8"); shape.setAttribute("d", "M12 1.8l2.5 1.4 2.9-.1 1.4 2.5 2.5 1.4-.1 2.9 1.4 2.5-1.4 2.5.1 2.9-2.5 1.4-1.4 2.5-2.9-.1L12 22.2l-2.5-1.4-2.9.1-1.4-2.5-2.5-1.4.1-2.9L1.4 12l1.4-2.5-.1-2.9 2.5-1.4 1.4-2.5 2.9.1z");
+        const tick = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        tick.setAttribute("d", "M7.2 12.2l3.1 3.1 6.7-6.7"); tick.setAttribute("fill", "none"); tick.setAttribute("stroke", "white"); tick.setAttribute("stroke-width", "2.2"); tick.setAttribute("stroke-linecap", "round"); tick.setAttribute("stroke-linejoin", "round");
+        badge.append(shape, tick); heading.appendChild(badge);
     }
 
     function parseContent(row) {
@@ -4476,6 +4526,7 @@ const Notifier = (() => {
         const profile = profileCache.get(channelProfileId) || {};
         if (profile.bio) el.description.textContent = profile.bio;
         if (groupId && profile.name) el.title.textContent = profile.name;
+        paintVerifiedEntityBadge();
     }
 
     function chatInfoContext() {
@@ -4903,7 +4954,7 @@ const Notifier = (() => {
         el.file.click();
     });
 
-    el.file.addEventListener("change", () => {
+    el.file.addEventListener("change", async () => {
         const file = el.file.files[0];
         if (!file) return;
 
@@ -4911,8 +4962,13 @@ const Notifier = (() => {
             : file.type.startsWith("video/") ? "video" : "";
 
         if (!kind) { notify("فقط عکس و ویدیو قابل ارسال است."); clearAttachmentUi(); return; }
-        if (kind === "video" && file.size > MAX_VIDEO) { notify("حجم ویدیو حداکثر ۲۵ مگابایت باشد."); clearAttachmentUi(); return; }
-        if (kind === "image" && file.size > MAX_IMAGE) { notify("حجم عکس حداکثر ۱۵ مگابایت باشد."); clearAttachmentUi(); return; }
+        const maxUpload = await refreshChatUploadLimit();
+        if (file.size > maxUpload) {
+            const limitLabel = maxUpload === MAX_PRO_UPLOAD ? "۱۰۰" : "۲۰";
+            notify("حجم فایل برای حساب شما حداکثر " + limitLabel + " مگابایت است.");
+            clearAttachmentUi();
+            return;
+        }
 
         el.status.textContent = "";
         attached = { file, kind, previewUrl: URL.createObjectURL(file) };

@@ -1178,6 +1178,8 @@ button.pc-dm { width: 100%; border: none; font: inherit; cursor: pointer; }
 .gp-card { text-align: right; }
 .gp-card h2 { text-align: center; }
 .gp-picker { margin: 4px 0 12px; }
+.gp-card > .pc-dm { width: 100%; margin-top: 9px; }
+.gp-card > .pc-dm:disabled { opacity: .6; cursor: wait; }
 .gp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .gp-chip { border: none; border-radius: 999px; padding: 6px 12px; background: var(--green); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
 .gp-results { display: flex; flex-direction: column; max-height: 190px; overflow-y: auto; }
@@ -1946,6 +1948,8 @@ async function loadProfiles(ids) {
                     name: row.display_name || "",
                     bio: content.bio || "",
                     avatar: content.avatar || "",
+                    entityKind: content.entityKind || "group",
+                    verified: content.verified === true,
                     un: content.un || "",
                     ph: content.hp ? "" : (content.ph || ""),
                     hp: !!content.hp
@@ -2517,6 +2521,8 @@ function userPicker(excludeIds, onChange) {
 function openGroupEditor(ctx) {
     // ctx: { mode: "create" | "edit", gid, current:{name,bio}, onDone(gid) }
     const editing = ctx.mode === "edit";
+    const entityKind = ctx.entityKind === "channel" ? "channel" : "group";
+    const entityLabel = entityKind === "channel" ? "کانال" : "گروه";
     const current = ctx.current || {};
     const profile = editing ? (profileCache.get(ctx.gid) || {}) : {};
 
@@ -2528,12 +2534,12 @@ function openGroupEditor(ctx) {
     const pick = pickImageInto(preview, "📷");
     if (!editing) preview.textContent = "📷";
 
-    const name = ui("input", "pc-textarea"); name.type = "text"; name.maxLength = 40; name.placeholder = "اسم گروه"; name.value = current.name || "";
+    const name = ui("input", "pc-textarea"); name.type = "text"; name.maxLength = 40; name.placeholder = "اسم " + entityLabel; name.value = current.name || "";
     const bio = ui("textarea", "pc-textarea"); bio.maxLength = 150; bio.rows = 2; bio.placeholder = "توضیحات گروه (اختیاری)"; bio.value = profile.bio || current.bio || "";
 
     const picker = editing ? null : userPicker([]);
     const message = ui("p", "pc-bio empty");
-    const save = ui("button", "pc-dm", editing ? "ذخیره" : "ساخت گروه"); save.type = "button";
+    const save = ui("button", "pc-dm", editing ? "ذخیره" : "ساخت " + entityLabel); save.type = "button";
     const cancel = ui("button", "pc-dm pc-secondary", "انصراف"); cancel.type = "button";
     cancel.addEventListener("click", () => closeOverlay(overlay));
 
@@ -2542,11 +2548,11 @@ function openGroupEditor(ctx) {
         if (title.length < 2) { message.textContent = "اسم گروه حداقل ۲ حرف باشد."; return; }
 
         save.disabled = true;
-        message.textContent = editing ? "در حال ذخیره..." : "در حال ساخت گروه...";
+        message.textContent = editing ? "در حال ذخیره..." : "در حال ساخت " + entityLabel + "...";
         try {
             const payload = editing
                 ? { action: "updateGroup", id: ctx.gid, name: title, bio: bio.value }
-                : { action: "createGroup", name: title, bio: bio.value, memberIds: [...picker.selected.keys()] };
+                : { action: entityKind === "channel" ? "createChannel" : "createGroup", name: title, bio: bio.value, memberIds: [...picker.selected.keys()] };
 
             if (pick.file) payload.avatarFileId = await uploadToBucket(await compressImage(pick.file, 512, 0.85));
             else if (pick.remove && editing) payload.removeAvatar = true;
@@ -2555,7 +2561,7 @@ function openGroupEditor(ctx) {
             const gid = editing ? ctx.gid : data.id;
             profileCache.delete(gid);
             closeOverlay(overlay);
-            appToast(editing ? "گروه ویرایش شد." : "گروه ساخته شد.", true);
+            appToast(editing ? entityLabel + " ویرایش شد." : entityLabel + " ساخته شد.", true);
             if (ctx.onDone) ctx.onDone(gid);
         } catch (error) {
             message.textContent = error.message || "انجام نشد.";
@@ -2563,8 +2569,8 @@ function openGroupEditor(ctx) {
         }
     });
 
-    card.append(ui("h2", "", editing ? "ویرایش گروه" : "گروه جدید"), preview,
-        ui("p", "pc-bio empty", "برای انتخاب عکس گروه، روی دایره بزن."), pick.input, name, bio);
+    card.append(ui("h2", "", editing ? "ویرایش " + entityLabel : entityLabel + " جدید"), preview,
+        ui("p", "pc-bio empty", "برای انتخاب عکس " + entityLabel + "، روی دایره بزن."), pick.input, name, bio);
     if (picker) card.append(ui("div", "pc-members-title", "افزودن عضو"), picker.node);
     card.append(message, save, cancel);
 
@@ -3501,8 +3507,8 @@ const Notifier = (() => {
     function inTab(chat) {
         if (currentTab === "all") return true;
         if (currentTab === "dm") return chat.kind === "dm";
-        if (currentTab === "group") return chat.kind === "ring" || chat.kind === "ugroup";
-        if (currentTab === "channel") return chat.kind === "ann";
+        if (currentTab === "group") return chat.kind === "ring" || (chat.kind === "ugroup" && chat.entityKind !== "channel");
+        if (currentTab === "channel") return chat.kind === "ann" || (chat.kind === "ugroup" && chat.entityKind === "channel");
         return true;
     }
 
@@ -3528,8 +3534,8 @@ const Notifier = (() => {
             if (!n) return;
             sums.all += n;
             if (chat.kind === "dm") sums.dm += n;
-            if (chat.kind === "ann") sums.channel += n;
-            if (chat.kind === "ring" || chat.kind === "ugroup") sums.group += n;
+            if (chat.kind === "ann" || (chat.kind === "ugroup" && chat.entityKind === "channel")) sums.channel += n;
+            if (chat.kind === "ring" || (chat.kind === "ugroup" && chat.entityKind !== "channel")) sums.group += n;
         });
 
         tabs.forEach(tab => {
@@ -3912,23 +3918,27 @@ const Notifier = (() => {
     async function loadGroups() {
         try {
             const result = await appwriteTeams.list();
+            await loadProfiles((result.teams || []).map(team => team.$id));
             const keep = new Set();
 
             (result.teams || []).forEach(team => {
                 const key = "g:" + team.$id;
                 keep.add(key);
                 const p = profileCache.get(team.$id);
-                const title = (p && p.name) || team.name || "گروه";
+                const isChannel = !!(p && p.entityKind === "channel");
+                const title = (p && p.name) || team.name || (isChannel ? "کانال" : "گروه");
+                const displayTitle = isChannel ? "کانال · " + title : title;
 
                 if (!chats.has(key)) {
                     chats.set(key, {
-                        key, kind: "ugroup", gid: team.$id,
+                        key, kind: "ugroup", gid: team.$id, entityKind: isChannel ? "channel" : "group",
                         href: "chat.html?type=group&id=" + encodeURIComponent(team.$id),
-                        title, letter: title.trim().charAt(0) || "گ",
+                        title: displayTitle, letter: title.trim().charAt(0) || "گ",
                         profileId: team.$id, last: null, fresh: true
                     });
                 } else {
-                    chats.get(key).title = title;
+                    chats.get(key).title = displayTitle;
+                    chats.get(key).entityKind = isChannel ? "channel" : "group";
                 }
             });
 
@@ -4078,19 +4088,45 @@ const Notifier = (() => {
         loadGroups();
         setInterval(() => { if (!document.hidden) { loadConversations(); loadGroups(); } }, 15000);
 
-        document.getElementById("newGroupBtn").addEventListener("click", () => {
-            openGroupEditor({
-                mode: "create",
-                onDone: gid => {
-                    try {
-                        const known = JSON.parse(localStorage.getItem("knownGroups") || "[]");
-                        known.push(gid);
-                        localStorage.setItem("knownGroups", JSON.stringify(known));
-                    } catch (_) {}
-                    window.location.href = "chat.html?type=group&id=" + encodeURIComponent(gid);
+        function openCreateChooser() {
+            const overlay = ui("div", "pc-overlay");
+            const card = ui("div", "pc-card gp-card");
+            const heading = ui("h2", "", "ساخت گفت‌وگوی جدید");
+            const groupBtn = ui("button", "pc-dm", "ساخت گروه"); groupBtn.type = "button";
+            const channelBtn = ui("button", "pc-dm", "ساخت کانال · ویژه Pro"); channelBtn.type = "button";
+            const close = ui("button", "pc-dm pc-secondary", "انصراف"); close.type = "button";
+            const hint = ui("p", "pc-bio empty", "گروه برای گفت‌وگوی اعضاست؛ کانال برای انتشار یک‌طرفهٔ محتوا توسط سازنده است.");
+            close.addEventListener("click", () => closeOverlay(overlay));
+            groupBtn.addEventListener("click", () => {
+                closeOverlay(overlay);
+                openGroupEditor({ mode: "create", entityKind: "group", onDone: goToCreatedEntity });
+            });
+            channelBtn.addEventListener("click", async () => {
+                channelBtn.disabled = true;
+                try {
+                    const ent = await callServer({ action: "getEntitlements" });
+                    if (!ent.isPro) { closeOverlay(overlay); appToast("ساخت کانال فقط برای کاربران Pro فعال است."); window.location.href = "pro.html"; return; }
+                    closeOverlay(overlay);
+                    openGroupEditor({ mode: "create", entityKind: "channel", onDone: goToCreatedEntity });
+                } catch (error) {
+                    appToast(error.message || "وضعیت اشتراک بررسی نشد.");
+                    channelBtn.disabled = false;
                 }
             });
-        });
+            card.append(heading, groupBtn, channelBtn, hint, close);
+            overlay.appendChild(card);
+            overlay.addEventListener("click", event => { if (event.target === overlay) closeOverlay(overlay); });
+            document.body.appendChild(overlay);
+        }
+        function goToCreatedEntity(gid) {
+            try {
+                const known = JSON.parse(localStorage.getItem("knownGroups") || "[]");
+                if (!known.includes(gid)) known.push(gid);
+                localStorage.setItem("knownGroups", JSON.stringify(known));
+            } catch (_) {}
+            window.location.href = "chat.html?type=group&id=" + encodeURIComponent(gid);
+        }
+        document.getElementById("newGroupBtn").addEventListener("click", openCreateChooser);
 
         // لحظه‌ای: هر پیام تازه، گفت‌وگو را بالا می‌آورد
         try {
@@ -4150,7 +4186,7 @@ const Notifier = (() => {
   const me=await appwriteAccount.get();
   const data=await callServer({action:"listEvents"});
   const now=new Date();
-  const active=(data.rows||[]).filter(e=>new Date(e.eventDate)<=now).sort((a,b)=>new Date(b.eventDate)-new Date(a.eventDate))[0];
+  const active=(data.rows||[]).filter(e=>{const d=new Date(e.eventDate);return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate();}).sort((a,b)=>new Date(b.eventDate)-new Date(a.eventDate))[0];
   if(active){document.getElementById("eventHomeTitle").textContent=active.title;document.getElementById("eventHomeDescription").textContent=active.description;document.getElementById("eventHomeBanner").classList.add("show");}
  }catch(e){ /* رویداد برای کاربران فاقد دسترسی یا بدون رویداد پنهان می‌ماند */ }
 })();

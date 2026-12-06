@@ -411,6 +411,11 @@ body.admin-modal-open{overflow:hidden}
 :root:not(.dark) .admin-tool{background:var(--surface);}
 :root:not(.dark) button:not(.admin-modal-close){background:var(--green);color:#fff}
 body{font-family:var(--app-font,"Vazirmatn",Tahoma,sans-serif)}
+
+.jalali-date-picker{display:grid;grid-template-columns:1.15fr 1.4fr 1fr;gap:9px;margin:8px 0 5px}
+.jalali-date-picker select{width:100%;min-height:48px;border:1px solid var(--line,#d8e1dc);border-radius:13px;padding:9px 12px;background:var(--card,#fff);color:var(--text,#1d2922);font:inherit;outline:none}
+.jalali-date-picker select:focus{border-color:#16834f;box-shadow:0 0 0 3px #16834f22}
+.date-hint{display:block;color:var(--muted,#718078);font-size:.82rem;margin:5px 0 12px}
 </style>
     <style>
 @import url("https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap");
@@ -697,8 +702,13 @@ html, body, button, input, textarea, select, option {
             <form id="eventAdminForm">
                 <label for="eventTitle">عنوان رویداد</label><input id="eventTitle" maxlength="120" required>
                 <label for="eventDescription">توضیحات</label><textarea id="eventDescription" maxlength="2000" rows="4" required></textarea>
-                <label for="eventDateJalali">تاریخ شمسی (مثلاً ۱۴۰۵/۰۹/۱۳)</label><input id="eventDateJalali" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۱۳" pattern="[0-9۰-۹٠-٩]{4}/[0-9۰-۹٠-٩]{1,2}/[0-9۰-۹٠-٩]{1,2}" required>
-                <label for="eventTime">ساعت شروع</label><input id="eventTime" type="time" value="18:00" required>
+                <label>تاریخ شمسی رویداد</label>
+                <div class="jalali-date-picker" id="eventJalaliPicker">
+                    <select id="eventYear" aria-label="سال" required></select>
+                    <select id="eventMonth" aria-label="ماه" required></select>
+                    <select id="eventDay" aria-label="روز" required></select>
+                </div>
+                <small class="date-hint">رویداد از ابتدای روز انتخاب‌شده تا پایان همان روز نمایش داده می‌شود.</small>
                 <label for="eventPosterFile">پوستر رویداد (بارگذاری مستقیم از گوشی، حداکثر ۱۰ مگابایت)</label><input id="eventPosterFile" type="file" accept="image/*">
                 <fieldset><legend>حلقه‌های دریافت‌کننده</legend>
                     <label><input type="checkbox" name="eventRing" value="ring1"> حلقه اول</label>
@@ -724,6 +734,33 @@ html, body, button, input, textarea, select, option {
             <div id="discountCreatedCode" hidden></div>
             <h3>کدهای ساخته‌شده</h3><button type="button" id="refreshDiscounts">به‌روزرسانی کدها</button>
             <div id="discountCodesList">برای دریافت کدها، به‌روزرسانی را بزن.</div>
+        </section>
+
+        <section class="panel" id="verifiedEntityPanel" hidden>
+            <h2>تیک آبی رسمی گروه‌ها و کانال‌ها</h2>
+            <p>این نشان فقط با حساب مدیر کل قابل فعال یا غیرفعال‌کردن است.</p>
+            <form id="verifiedEntityForm">
+                <label for="verifiedEntityType">نوع مقصد</label>
+                <select id="verifiedEntityType" required><option value="group">گروه کاربران</option><option value="channel">کانال پایگاه یا حلقه</option></select>
+                <label for="verifiedEntityId">شناسه گروه یا کانال</label>
+                <input id="verifiedEntityId" maxlength="36" required placeholder="شناسه دقیق گروه یا chan-ann">
+                <small>شناسه کانال‌ها: chan-ann برای کانال پایگاه و chan-ring1 تا chan-ring5 برای کانال حلقه‌ها.</small>
+                <label><input id="verifiedEntityValue" type="checkbox" checked> نمایش تیک آبی رسمی</label>
+                <button type="submit">ذخیره وضعیت تیک</button>
+            </form>
+            <p id="verifiedEntityMessage" role="status"></p>
+        </section>
+
+        <section class="panel" id="proSubscriptionPanel" hidden>
+            <h2>مدیریت اشتراک Pro کاربران</h2>
+            <p>مدیر کل می‌تواند اشتراک را فعال یا لغو کند. برای لغو، دلیل به کاربر اطلاع داده می‌شود.</p>
+            <button type="button" id="refreshProSubscriptions">به‌روزرسانی فهرست</button>
+            <div id="proSubscriptionsList" role="status">برای دریافت وضعیت اشتراک‌ها، به‌روزرسانی را بزن.</div>
+            <hr>
+            <h3>درخواست‌های خرید Pro</h3>
+            <p>پس از بررسی پرداخت خارج از برنامه، درخواست را تأیید کن تا اشتراک فعال شود.</p>
+            <button type="button" id="refreshProPurchaseRequests">دریافت درخواست‌ها</button>
+            <div id="proPurchaseRequestsList" role="status">برای مشاهده درخواست‌ها، دکمه را بزن.</div>
         </section>
 
         <section class="panel" id="memberCreatePanel" hidden>
@@ -1156,6 +1193,30 @@ document.addEventListener("DOMContentLoaded", async function () {
         return { gy, gm, gd };
     }
 
+    (function initJalaliEventPicker(){
+        const year = document.getElementById("eventYear"), month = document.getElementById("eventMonth"), day = document.getElementById("eventDay");
+        if (!year || !month || !day) return;
+        const now = new Date();
+        const gy = now.getFullYear(), gm = now.getMonth()+1, gd = now.getDate();
+        // تبدیل میلادی به شمسی با جست‌وجوی سال/ماه/روز نزدیک به امروز
+        function gregorianToJalali(gy,gm,gd){
+            const gdm=[0,31,((gy%4===0&&gy%100!==0)||gy%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];
+            let jy=gy-621, jm=1, jd=1;
+            for(let y=jy-1;y<=jy+1;y++) for(let m=1;m<=12;m++) for(let d=1;d<=31;d++){
+                try{const x=jalaliToGregorian(y,m,d);if(x.gy===gy&&x.gm===gm&&x.gd===gd)return {jy:y,jm:m,jd:d};}catch(_){}
+            }
+            return {jy,jm:1,jd:1};
+        }
+        const today=gregorianToJalali(gy,gm,gd);
+        for(let y=today.jy-3;y<=today.jy+5;y++){const o=document.createElement("option");o.value=y;o.textContent=String(y).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);year.append(o)}
+        const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+        months.forEach((name,i)=>{const o=document.createElement("option");o.value=i+1;o.textContent=name;month.append(o)});
+        function daysInMonth(y,m){if(m<=6)return 31;if(m<=11)return 30;try{const a=jalaliToGregorian(y,12,30);return a.gm===3&&a.gd===20?30:29}catch(_){return 29}}
+        function updateDays(){const max=daysInMonth(Number(year.value),Number(month.value)),old=Number(day.value)||1;day.replaceChildren();for(let d=1;d<=max;d++){const o=document.createElement("option");o.value=d;o.textContent=String(d).replace(/\d/g,n=>"۰۱۲۳۴۵۶۷۸۹"[n]);day.append(o)}day.value=String(Math.min(old,max));}
+        year.value=String(today.jy);month.value=String(today.jm);updateDays();day.value=String(today.jd);
+        year.addEventListener("change",updateDays);month.addEventListener("change",updateDays);
+    })();
+
     const eventForm = document.getElementById("eventAdminForm");
     if (eventForm) eventForm.addEventListener("submit", async event => {
         event.preventDefault();
@@ -1164,12 +1225,12 @@ document.addEventListener("DOMContentLoaded", async function () {
         const submit = eventForm.querySelector('button[type="submit"]');
         submit.disabled = true; status.textContent = "در حال ثبت رویداد…";
         try {
-            const normalize = value => String(value || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-            const dateParts = normalize(document.getElementById("eventDateJalali").value).split(/[\/-]/).map(Number);
-            const timeParts = normalize(document.getElementById("eventTime").value).split(":").map(Number);
-            if (dateParts.length !== 3 || !dateParts[0] || dateParts[1] < 1 || dateParts[1] > 12 || dateParts[2] < 1 || dateParts[2] > 31) throw new Error("تاریخ شمسی را به شکل سال/ماه/روز وارد کن.");
-            const g = jalaliToGregorian(dateParts[0], dateParts[1], dateParts[2]);
-            const eventDate = new Date(g.gy, g.gm - 1, g.gd, timeParts[0] || 0, timeParts[1] || 0).toISOString();
+            const jy = Number(document.getElementById("eventYear").value);
+            const jm = Number(document.getElementById("eventMonth").value);
+            const jd = Number(document.getElementById("eventDay").value);
+            if (!jy || !jm || !jd) throw new Error("تاریخ رویداد را کامل انتخاب کن.");
+            const g = jalaliToGregorian(jy, jm, jd);
+            const eventDate = new Date(Date.UTC(g.gy, g.gm - 1, g.gd, 12, 0, 0, 0)).toISOString();
             let posterFileId = "";
             const posterFile = document.getElementById("eventPosterFile").files[0];
             if (posterFile) {
@@ -1330,7 +1391,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         event: makeAdminModal("eventAdminPanel", "ایجاد رویداد"),
         add: makeAdminModal("memberCreatePanel", "افزودن عضو"),
         members: makeAdminModal("membersManagePanel", "مدیریت اعضا"),
-        discounts: makeAdminModal("discountAdminPanel", "کدهای تخفیف Pro")
+        discounts: makeAdminModal("discountAdminPanel", "کدهای تخفیف Pro"),
+        verified: makeAdminModal("verifiedEntityPanel", "تیک رسمی گروه‌ها و کانال‌ها"),
+        proSubscriptions: makeAdminModal("proSubscriptionPanel", "مدیریت اشتراک Pro")
     };
     function openAdminModal(key) {
         const item = modalRefs[key]; if (!item) return;
@@ -1341,10 +1404,12 @@ document.addEventListener("DOMContentLoaded", async function () {
         ["event", "ایجاد رویداد", "اعلان برای حلقه‌های منتخب"],
         ["add", "افزودن عضو", "ساخت حساب و تعیین حلقه"],
         ["members", "اعضا و ویرایش", "جستجو، ویرایش و حذف اعضا"],
-        ["discounts", "کدهای تخفیف Pro", "ساخت و مدیریت کدهای تخفیف"]
+        ["discounts", "کدهای تخفیف Pro", "ساخت و مدیریت کدهای تخفیف"],
+        ["verified", "تیک رسمی گروه‌ها و کانال‌ها", "تأیید رسمی فقط توسط مدیر کل"],
+        ["proSubscriptions", "مدیریت اشتراک Pro", "فعال‌سازی و لغو اشتراک کاربران"]
     ];
     toolDefs.forEach(([key, title, description]) => {
-        if (key === "event" || key === "discounts") { if (!isAdmin) return; }
+        if (key === "event" || key === "discounts" || key === "verified" || key === "proSubscriptions") { if (!isAdmin) return; }
         const button = document.createElement("button"); button.type = "button"; button.className = "admin-tool";
         button.textContent = title; const small = document.createElement("small"); small.textContent = description; button.append(small);
         button.addEventListener("click", () => openAdminModal(key)); tools.append(button);
@@ -1352,6 +1417,23 @@ document.addEventListener("DOMContentLoaded", async function () {
     document.getElementById("dashboard")?.append(tools);
     // پنل‌ها فقط با انتخاب کارت باز می‌شوند؛ صفحهٔ اصلی خلوت می‌ماند.
     document.querySelectorAll(".admin-modal").forEach(x => x.hidden = true);
+
+    const verifiedEntityForm = document.getElementById("verifiedEntityForm");
+    verifiedEntityForm?.addEventListener("submit", async e => {
+        e.preventDefault();
+        const message = document.getElementById("verifiedEntityMessage");
+        const submit = verifiedEntityForm.querySelector('button[type="submit"]');
+        submit.disabled = true; message.textContent = "در حال ذخیره…";
+        try {
+            const result = await callWorker("setVerifiedEntity", {
+                targetType: document.getElementById("verifiedEntityType").value,
+                targetId: document.getElementById("verifiedEntityId").value.trim(),
+                verified: document.getElementById("verifiedEntityValue").checked
+            });
+            message.textContent = result.verified ? "تیک آبی رسمی فعال شد." : "تیک آبی رسمی برداشته شد.";
+        } catch (err) { message.textContent = err.message || "ذخیره وضعیت ناموفق بود."; }
+        finally { submit.disabled = false; }
+    });
 
     const discountForm = document.getElementById("discountAdminForm");
     const discountStatus = document.getElementById("discountAdminMessage");
@@ -1387,6 +1469,84 @@ document.addEventListener("DOMContentLoaded", async function () {
         finally { submit.disabled = false; }
     });
     if (isAdmin) refreshDiscountCodes();
+    async function refreshProSubscriptions() {
+        const box = document.getElementById("proSubscriptionsList");
+        if (!box) return;
+        box.textContent = "در حال دریافت فهرست اشتراک‌ها…";
+        try {
+            const data = await callWorker("listProSubscriptions", {});
+            box.replaceChildren();
+            if (!data.users?.length) { box.textContent = "اشتراک فعالی برای نمایش وجود ندارد."; return; }
+            data.users.forEach(user => {
+                const row = document.createElement("div"); row.className = "discount-row";
+                const info = document.createElement("span");
+                const expiry = user.expiresAt === "forever" ? "دائمی" : user.expiresAt ? new Date(user.expiresAt).toLocaleDateString("fa-IR") : "منقضی/لغوشده";
+                info.textContent = `${user.name} — ${user.userId} — ${user.active ? "فعال" : "غیرفعال"} — ${expiry}`;
+                row.append(info);
+                if (user.active) {
+                    const revoke = document.createElement("button"); revoke.type = "button"; revoke.textContent = "لغو اشتراک";
+                    revoke.addEventListener("click", async () => {
+                        const reason = prompt("دلیل لغو اشتراک را وارد کن؛ این دلیل برای کاربر ارسال می‌شود:");
+                        if (!reason || !reason.trim()) return;
+                        revoke.disabled = true;
+                        try { await callWorker("setProSubscription", { userId: user.userId, active: false, reason: reason.trim() }); await refreshProSubscriptions(); }
+                        catch (e) { alert(e.message || "لغو اشتراک انجام نشد."); revoke.disabled = false; }
+                    }); row.append(revoke);
+                } else {
+                    const grant = document.createElement("button"); grant.type = "button"; grant.textContent = "فعال‌سازی یک‌ماهه";
+                    grant.addEventListener("click", async () => {
+                        if (!confirm(`اشتراک یک‌ماهه برای ${user.name} فعال شود؟`)) return;
+                        grant.disabled = true;
+                        try { await callWorker("setProSubscription", { userId: user.userId, active: true, duration: "month" }); await refreshProSubscriptions(); }
+                        catch (e) { alert(e.message || "فعال‌سازی اشتراک انجام نشد."); grant.disabled = false; }
+                    }); row.append(grant);
+                }
+                box.append(row);
+            });
+        } catch (e) { box.textContent = e.message || "دریافت فهرست اشتراک‌ها ناموفق بود."; }
+    }
+
+    async function refreshProPurchaseRequests() {
+        const box = document.getElementById("proPurchaseRequestsList");
+        if (!box) return;
+        box.textContent = "در حال دریافت درخواست‌ها…";
+        try {
+            const data = await callWorker("listProPurchaseRequests", {});
+            box.replaceChildren();
+            if (!data.requests?.length) { box.textContent = "درخواستی ثبت نشده است."; return; }
+            const plans = { day:"یک‌روزه", week:"یک‌هفته‌ای", month:"یک‌ماهه", "2month":"دوماهه", year:"یک‌ساله", "2year":"دوساله", forever:"دائمی" };
+            data.requests.forEach(item => {
+                const row = document.createElement("article"); row.className = "discount-row";
+                const info = document.createElement("p");
+                info.textContent = `${item.userName || "عضو"} — ${item.userId} | ${plans[item.plan] || item.plan} | مبلغ: ${Number(item.finalPrice || 0).toLocaleString("fa-IR")} تومان | ${item.discount ? "کد "+item.discount.code+" ("+item.discount.percent+"٪)" : "بدون تخفیف"} | وضعیت: ${item.status}`;
+                row.append(info);
+                if (item.status === "pending" || item.status === "processing") {
+                    const approve = document.createElement("button"); approve.type = "button"; approve.textContent = "تأیید پرداخت و فعال‌سازی";
+                    approve.addEventListener("click", async () => {
+                        if (!confirm("پس از اطمینان از دریافت وجه، اشتراک فعال شود؟")) return;
+                        approve.disabled = true;
+                        try { await callWorker("resolveProPurchaseRequest", { purchaseId: item.id, decision: "approve" }); await refreshProPurchaseRequests(); await refreshProSubscriptions(); }
+                        catch (e) { alert(e.message || "تأیید درخواست ناموفق بود."); approve.disabled = false; }
+                    });
+                    const reject = document.createElement("button"); reject.type = "button"; reject.textContent = "رد درخواست";
+                    reject.addEventListener("click", async () => {
+                        const reason = prompt("دلیل رد درخواست را بنویس:");
+                        if (!reason || !reason.trim()) return;
+                        reject.disabled = true;
+                        try { await callWorker("resolveProPurchaseRequest", { purchaseId: item.id, decision: "reject", reason: reason.trim() }); await refreshProPurchaseRequests(); }
+                        catch (e) { alert(e.message || "رد درخواست ناموفق بود."); reject.disabled = false; }
+                    });
+                    row.append(approve, reject);
+                }
+                box.append(row);
+            });
+        } catch (e) { box.textContent = e.message || "دریافت درخواست‌ها ناموفق بود."; }
+    }
+    document.getElementById("refreshProPurchaseRequests")?.addEventListener("click", refreshProPurchaseRequests);
+
+    document.getElementById("refreshProSubscriptions")?.addEventListener("click", refreshProSubscriptions);
+    if (isAdmin) { refreshProSubscriptions(); refreshProPurchaseRequests(); }
+
 
     renderDashboard();
 

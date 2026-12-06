@@ -1244,24 +1244,44 @@ document.addEventListener("DOMContentLoaded", async () => {
         message.style.color = color || "#f8fafc";
     }
 
+    const flow = new URLSearchParams(location.search);
+    const isAccountFlow = flow.get("switch") === "1" || flow.get("add") === "1";
+    const targetAccountId = localStorage.getItem("faniSwitchTarget") || "";
+    const ACCOUNT_LIST_KEY = "faniSavedAccountsV1";
+
     function saveLocalUser(account, phone) {
+        const normalizedPhone = phone || (account.prefs && account.prefs.phone) || "";
         localStorage.setItem("memoryUser", JSON.stringify({
-            name: account.name || "",
-            phone: phone || (account.prefs && account.prefs.phone) || "",
-            email: ""
+            name: account.name || "", phone: normalizedPhone, email: ""
         }));
         localStorage.setItem("loggedIn", "true");
+        if (account.$id !== ADMIN_USER_ID) {
+            let list = [];
+            try { const raw = JSON.parse(localStorage.getItem(ACCOUNT_LIST_KEY) || "[]"); if (Array.isArray(raw)) list = raw; } catch (_) {}
+            list = list.filter(x => x && x.id !== account.$id);
+            list.unshift({ id: account.$id, name: account.name || "کاربر", phone: normalizedPhone });
+            localStorage.setItem(ACCOUNT_LIST_KEY, JSON.stringify(list.slice(0, 4)));
+        }
     }
 
-    // اگر قبلاً وارد شده، مستقیم برو صفحهٔ اصلی
+    // ورود عادی: نشست قبلی را حفظ می‌کنیم. در حالت افزودن/تعویض، فرم عمداً نمایش داده می‌شود.
     try {
         const current = await appwriteAccount.get();
-        if (current.$id !== ADMIN_USER_ID) {
+        if (!isAccountFlow && current.$id !== ADMIN_USER_ID) {
             saveLocalUser(current);
             window.location.replace("index.html");
             return;
         }
     } catch (_) { /* نشست فعالی نیست */ }
+
+    if (flow.get("add") === "1") {
+        let saved = [];
+        try { saved = JSON.parse(localStorage.getItem(ACCOUNT_LIST_KEY) || "[]"); } catch (_) {}
+        if (Array.isArray(saved) && saved.length >= 4) {
+            say("حداکثر چهار حساب روی این دستگاه قابل نگهداری است.", "#ef4444");
+            loginForm.querySelector('button[type="submit"]').disabled = true;
+        }
+    }
 
     loginForm.addEventListener("submit", async event => {
         event.preventDefault();
@@ -1287,6 +1307,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             });
 
             const account = await appwriteAccount.get();
+            if (targetAccountId && account.$id !== targetAccountId) {
+                try { await appwriteAccount.deleteSession({ sessionId: "current" }); } catch (_) {}
+                throw new Error("این شماره و کد ملی متعلق به حساب انتخاب‌شده نیست. حساب قبلی تغییری نکرده است.");
+            }
+            if (targetAccountId) localStorage.removeItem("faniSwitchTarget");
             saveLocalUser(account, phone);
 
             say("ورود موفق بود.", "#22c55e");
@@ -1294,7 +1319,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         } catch (error) {
             console.error("Login error:", error && error.code, error && error.type);
 
-            if (error && error.type === "user_blocked") {
+            if (error && error.message && error.message.includes("متعلق به حساب انتخاب‌شده")) {
+                say(error.message, "#ef4444");
+            } else if (error && error.type === "user_blocked") {
                 say("حساب شما غیرفعال است؛ با مسئول حلقه تماس بگیر.", "#ef4444");
             } else if (error && error.code === 429) {
                 say("تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کن.", "#ef4444");
