@@ -4433,15 +4433,23 @@ const Notifier = (() => {
         loading = true;
 
         try {
-            // پیام‌ها از تابع امن Appwrite دریافت می‌شوند تا مشکلات مجوز/SDK مرورگر
-            // باعث خالی ماندن صفحه نشوند. تابع، دسترسی هر ردیف را سمت سرور کنترل می‌کند.
-            const response = await callServer({ action: "getMessages", groupKey: channelKey });
-            const rows = Array.isArray(response.rows) ? response.rows : null;
-            if (!rows) throw new Error("پاسخ سرور برای پیام‌ها معتبر نیست.");
+            // دریافت پیام‌ها با همان مسیر مستقیم SDK که در نسخهٔ سالم پیام‌رسان استفاده می‌شد.
+            // مرتب‌سازی نزولی در Appwrite و سپس reverse، ترتیب نمایش قدیمی به جدید را حفظ می‌کند.
+            const result = await appwriteTablesDB.listRows({
+                databaseId: APPWRITE_DATABASE_ID,
+                tableId: APPWRITE_MESSAGES_TABLE_ID,
+                queries: [
+                    Appwrite.Query.equal("group_id", [channelKey]),
+                    Appwrite.Query.orderDesc("$createdAt"),
+                    Appwrite.Query.limit(100)
+                ]
+            });
+            const rows = Array.isArray(result.rows) ? result.rows : [];
 
             const cleared = ChatPrefs.clearedAt(channelKey);
             const serverRows = rows
-                .filter(r => r && r.record_type === "message" && r.group_id === channelKey && (!cleared || r.$createdAt > cleared));
+                .filter(r => r && r.record_type === "message" && r.group_id === channelKey && (!cleared || r.$createdAt > cleared))
+                .reverse();
             const serverIds = new Set(serverRows.map(r => r.$id));
             const newest = serverRows.length ? serverRows[serverRows.length - 1].$createdAt : "";
 
