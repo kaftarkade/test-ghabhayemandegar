@@ -4448,7 +4448,8 @@ const Notifier = (() => {
 
             const cleared = ChatPrefs.clearedAt(channelKey);
             const serverRows = rows
-                .filter(r => r && r.record_type === "message" && r.group_id === channelKey && (!cleared || r.$createdAt > cleared))
+                // فیلتر group_id قبلاً در Query.equal اعمال شده؛ فیلتر تکراری سمت مرورگر حذف شد.
+                .filter(r => r && r.record_type === "message" && (!cleared || r.$createdAt > cleared))
                 .reverse();
             const serverIds = new Set(serverRows.map(r => r.$id));
             const newest = serverRows.length ? serverRows[serverRows.length - 1].$createdAt : "";
