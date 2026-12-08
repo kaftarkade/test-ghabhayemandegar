@@ -1232,6 +1232,9 @@ html, body, button, input, textarea, select, option {
 .ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; flex: 0 0 auto; }
 .ic-wrap { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 
+
+/* Pro font preference: shared across every messenger page */
+html, body, button, input, textarea, select, option { font-family: var(--app-font, "Vazirmatn"), Tahoma, sans-serif !important; }
 </style>
     <link rel="manifest" href="manifest.webmanifest">
     <script>
@@ -1407,6 +1410,12 @@ html, body, button, input, textarea, select, option {
 })();
 
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700;800&family=Changa:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>
+(function(){try{const allowed=["Vazirmatn", "Noto Sans Arabic", "Noto Naskh Arabic", "Cairo", "Tajawal", "IBM Plex Sans Arabic", "Almarai", "Amiri", "Changa", "Rubik", "Lalezar", "Tahoma", "Arial", "system-ui", "serif"];const saved=localStorage.getItem("appFont");if(saved&&allowed.includes(saved))document.documentElement.style.setProperty("--app-font", "\""+saved+"\"");}catch(_){}})();
+</script>
 </head>
 <body class="pf-page">
 
@@ -1520,9 +1529,20 @@ html, body, button, input, textarea, select, option {
         <div style="padding:0 14px 14px">
             <select id="proFontSelect" class="pf-field" style="margin:0" aria-label="انتخاب فونت">
                 <option value="Vazirmatn">وزیرمتن</option>
+                <option value="Noto Sans Arabic">نوتو سنس عربی</option>
+                <option value="Noto Naskh Arabic">نوتو نسخ عربی</option>
+                <option value="Cairo">قاهره (Cairo)</option>
+                <option value="Tajawal">تجوال (Tajawal)</option>
+                <option value="IBM Plex Sans Arabic">آی‌بی‌ام پلکس عربی</option>
+                <option value="Almarai">المراعی (Almarai)</option>
+                <option value="Amiri">امیری (Amiri)</option>
+                <option value="Changa">چانگا (Changa)</option>
+                <option value="Rubik">روبیک (Rubik)</option>
+                <option value="Lalezar">لاله‌زار</option>
                 <option value="Tahoma">Tahoma</option>
                 <option value="Arial">Arial</option>
                 <option value="system-ui">فونت پیش‌فرض دستگاه</option>
+                <option value="serif">سریف دستگاه</option>
             </select>
         </div>
     </section>
@@ -3852,7 +3872,7 @@ const Notifier = (() => {
         fontSelect.value = localStorage.getItem("appFont") || "Vazirmatn";
         fontSelect.disabled = !appearanceIsPro;
         $("fontAccessHint").textContent = appearanceIsPro
-            ? "فونت انتخابی در صفحه‌های سازگار پیام‌رسان اعمال می‌شود."
+            ? "فونت انتخابی در همهٔ صفحه‌های پیام‌رسان اعمال می‌شود؛ برای فونت‌های آنلاین اینترنت لازم است."
             : "انتخاب فونت اختصاصی ویژهٔ کاربران Pro است.";
         paintColors();
     }
@@ -3878,9 +3898,10 @@ const Notifier = (() => {
     }
     $("proFontSelect").addEventListener("change", event => {
         if (!appearanceIsPro) { event.target.value = "Vazirmatn"; appToast("انتخاب فونت فقط برای کاربران Pro فعال است."); return; }
-        const allowed = ["Vazirmatn", "Tahoma", "Arial", "system-ui"];
+        const allowed = ["Vazirmatn", "Noto Sans Arabic", "Noto Naskh Arabic", "Cairo", "Tajawal", "IBM Plex Sans Arabic", "Almarai", "Amiri", "Changa", "Rubik", "Lalezar", "Tahoma", "Arial", "system-ui", "serif"];
         const font = allowed.includes(event.target.value) ? event.target.value : "Vazirmatn";
         localStorage.setItem("appFont", font);
+        document.documentElement.style.setProperty("--app-font", '"' + font + '"');
         AppTheme.apply();
         appToast("فونت برنامه تغییر کرد.", true);
     });

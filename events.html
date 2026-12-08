@@ -44,7 +44,16 @@
   .bottom-nav a { transition: none !important; }
 }
 
-</style></head><body><main class="wrap"><header><a href="index.html" aria-label="بازگشت">‹</a><h1>رویدادها</h1></header><div class="tabs"><button class="active" data-filter="upcoming">پیش‌رو</button><button data-filter="past">گذشته</button></div><div id="eventsStatus" class="status">در حال دریافت رویدادها…</div><div id="eventsList"></div></main>
+
+/* Pro font preference: shared across every messenger page */
+html, body, button, input, textarea, select, option { font-family: var(--app-font, "Vazirmatn"), Tahoma, sans-serif !important; }
+</style><link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700;800&family=Changa:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>
+(function(){try{const allowed=["Vazirmatn", "Noto Sans Arabic", "Noto Naskh Arabic", "Cairo", "Tajawal", "IBM Plex Sans Arabic", "Almarai", "Amiri", "Changa", "Rubik", "Lalezar", "Tahoma", "Arial", "system-ui", "serif"];const saved=localStorage.getItem("appFont");if(saved&&allowed.includes(saved))document.documentElement.style.setProperty("--app-font", "\""+saved+"\"");}catch(_){}})();
+</script>
+</head><body><main class="wrap"><header><a href="index.html" aria-label="بازگشت">‹</a><h1>رویدادها</h1></header><div class="tabs"><button class="active" data-filter="upcoming">پیش‌رو</button><button data-filter="past">گذشته</button></div><div id="eventsStatus" class="status">در حال دریافت رویدادها…</div><div id="eventsList"></div></main>
 <nav class="bottom-nav" aria-label="ناوبری اصلی"><a href="index.html"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 3z"/></svg><span>گفتگوها</span></a><a class="active" href="events.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>رویدادها</span></a><a href="index.html?openSearch=1"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>جستجو</span></a><a href="profile.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>پروفایل</span></a></nav>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@21.4.0"></script><script>
 const ENDPOINT="https://cloud.appwrite.io/v1",PROJECT="6ad8c664000392442826",FUNCTION_ID="fani-admin";const client=new Appwrite.Client().setEndpoint(ENDPOINT).setProject(PROJECT);const account=new Appwrite.Account(client),functions=new Appwrite.Functions(client);let allEvents=[],filter="upcoming";

@@ -54,7 +54,16 @@ footer{color:var(--muted);font-size:.85rem;padding:10px 0 26px}
 .section-step>summary:after{content:"＋";margin-right:auto;color:var(--accent);font-size:1.2rem}
 .section-step[open]>summary:after{content:"−"}
 .section-step>summary h2{margin:0}
+
+/* Pro font preference: shared across every messenger page */
+html, body, button, input, textarea, select, option { font-family: var(--app-font, "Vazirmatn"), Tahoma, sans-serif !important; }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700;800&family=Changa:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>
+(function(){try{const allowed=["Vazirmatn", "Noto Sans Arabic", "Noto Naskh Arabic", "Cairo", "Tajawal", "IBM Plex Sans Arabic", "Almarai", "Amiri", "Changa", "Rubik", "Lalezar", "Tahoma", "Arial", "system-ui", "serif"];const saved=localStorage.getItem("appFont");if(saved&&allowed.includes(saved))document.documentElement.style.setProperty("--app-font", "\""+saved+"\"");}catch(_){}})();
+</script>
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@21.4.0"></script>
@@ -64,7 +73,7 @@ footer{color:var(--muted);font-size:.85rem;padding:10px 0 26px}
 <section class="section"><h2>امکانات اشتراک</h2><div class="features">
 <div class="feature"><strong>نشان اختصاصی Pro</strong><p>نمایش نشان ویژه کنار نام در گفتگوها.</p></div>
 <div class="feature"><strong>تغییر نام</strong><p>انتخاب نام نمایشی و نمایش آن در گفتگوها.</p></div>
-<div class="feature"><strong>فونت‌های متنوع</strong><p>انتخاب وزیرمتن، Tahoma، Arial یا فونت پیش‌فرض دستگاه از بخش ظاهر پروفایل.</p></div>
+<div class="feature"><strong>فونت‌های متنوع</strong><p>انتخاب از میان وزیرمتن، نوتو، قاهره، تجوال، امیری، لاله‌زار و چند فونت دیگر از بخش ظاهر پروفایل.</p></div>
 <div class="feature"><strong>تم رنگی</strong><p>انتخاب رنگ‌های اختصاصی از بخش ظاهر پروفایل؛ رنگ سبز برای همهٔ حساب‌ها در دسترس است.</p></div>
 <div class="feature"><strong>۴ حساب روی یک دستگاه</strong><p>مدیریت هم‌زمان چند حساب کاربری.</p></div>
 <div class="feature"><strong>آپلود تا ۱۰۰ مگابایت</strong><p>افزایش سقف حجم فایل، پس از فعال‌سازی سمت سرور.</p></div>
