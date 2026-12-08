@@ -1541,6 +1541,79 @@ html, body, button, input, textarea, select, option { font-family: var(--app-fon
 <script>
 (function(){try{const allowed=["Vazirmatn", "Noto Sans Arabic", "Noto Naskh Arabic", "Cairo", "Tajawal", "IBM Plex Sans Arabic", "Almarai", "Amiri", "Changa", "Rubik", "Lalezar", "Tahoma", "Arial", "system-ui", "serif"];const saved=localStorage.getItem("appFont");if(saved&&allowed.includes(saved))document.documentElement.style.setProperty("--app-font", "\""+saved+"\"");}catch(_){}})();
 </script>
+
+<style>
+/* اصلاح هماهنگی فهرست گفتگوها با حالت تیره - نسخه ۶۶ */
+html.dark body.messenger-page {
+    background: var(--page) !important;
+    color: var(--text) !important;
+}
+html.dark body.messenger-page .messenger-main {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+}
+html.dark body.messenger-page .messenger-tabs,
+html.dark body.messenger-page .panels-container,
+html.dark body.messenger-page .tab-panel,
+html.dark body.messenger-page #chatList,
+html.dark body.messenger-page #peopleBox,
+html.dark body.messenger-page .cl-list {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+}
+html.dark body.messenger-page .cl-item {
+    background: transparent !important;
+    color: var(--text) !important;
+    border-bottom-color: var(--border) !important;
+}
+html.dark body.messenger-page .cl-item:active,
+html.dark body.messenger-page .conversation-item:active {
+    background: var(--green-light) !important;
+}
+html.dark body.messenger-page .cl-title,
+html.dark body.messenger-page .cl-preview.has-content {
+    color: var(--text) !important;
+}
+html.dark body.messenger-page .cl-preview,
+html.dark body.messenger-page .cl-time,
+html.dark body.messenger-page .cl-empty {
+    color: var(--muted) !important;
+}
+html.dark body.messenger-page .cl-avatar {
+    background-color: var(--green-light) !important;
+    color: var(--green) !important;
+}
+html.dark body.messenger-page .cl-tab {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+    border-color: var(--border) !important;
+}
+html.dark body.messenger-page .cl-tab.active {
+    background: var(--green) !important;
+    color: #fff !important;
+    border-color: var(--green) !important;
+}
+html.dark body.messenger-page .cl-search input,
+html.dark body.messenger-page .cl-icon-btn {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+    border-color: var(--border) !important;
+}
+</style>
+
+
+<style>
+/* نشان رسمی آبی کنار نام کانال‌ها و گروه‌ها */
+.cl-title-row { display:flex; align-items:center; gap:6px; min-width:0; }
+.cl-title-row .cl-title { min-width:0; }
+.official-verified {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:17px; height:17px; flex:0 0 17px; vertical-align:middle;
+}
+.official-verified svg { display:block; width:17px; height:17px; }
+</style>
+
 </head>
 <body class="messenger-page">
 
@@ -1958,14 +2031,14 @@ async function loadProfiles(ids) {
                     bio: content.bio || "",
                     avatar: content.avatar || "",
                     entityKind: content.entityKind || "group",
-                    verified: content.verified === true,
+                    verified: id === "chan-ann" || content.verified === true,
                     un: content.un || "",
                     ph: content.hp ? "" : (content.ph || ""),
                     hp: !!content.hp
                 });
                 found.add(row.$id);
             });
-            chunk.forEach(id => { if (!found.has(id)) profileCache.set(id, {}); });
+            chunk.forEach(id => { if (!found.has(id)) profileCache.set(id, { verified: id === "chan-ann", entityKind: id === "chan-ann" ? "channel" : "group" }); });
         } catch (error) {
             console.warn("loadProfiles failed", error && error.message);
         }
@@ -2530,7 +2603,7 @@ function userPicker(excludeIds, onChange) {
 function openGroupEditor(ctx) {
     // ctx: { mode: "create" | "edit", gid, current:{name,bio}, onDone(gid) }
     const editing = ctx.mode === "edit";
-    const entityKind = ctx.entityKind === "channel" ? "channel" : "group";
+    const entityKind = ctx.entityKind === "channel" || (editing && (profileCache.get(ctx.gid) || {}).entityKind === "channel") ? "channel" : "group";
     const entityLabel = entityKind === "channel" ? "کانال" : "گروه";
     const current = ctx.current || {};
     const profile = editing ? (profileCache.get(ctx.gid) || {}) : {};
@@ -2544,7 +2617,8 @@ function openGroupEditor(ctx) {
     if (!editing) preview.textContent = "📷";
 
     const name = ui("input", "pc-textarea"); name.type = "text"; name.maxLength = 40; name.placeholder = "اسم " + entityLabel; name.value = current.name || "";
-    const bio = ui("textarea", "pc-textarea"); bio.maxLength = 150; bio.rows = 2; bio.placeholder = "توضیحات گروه (اختیاری)"; bio.value = profile.bio || current.bio || "";
+    const bio = ui("textarea", "pc-textarea"); bio.maxLength = 150; bio.rows = 2; bio.placeholder = "توضیحات (اختیاری)"; bio.value = profile.bio || current.bio || "";
+    const username = ui("input", "pc-textarea"); username.type = "text"; username.maxLength = 20; username.placeholder = "آیدی " + entityLabel + " (انگلیسی، بدون @)"; username.value = profile.un || current.username || "";
 
     const picker = editing ? null : userPicker([]);
     const message = ui("p", "pc-bio empty");
@@ -2560,8 +2634,8 @@ function openGroupEditor(ctx) {
         message.textContent = editing ? "در حال ذخیره..." : "در حال ساخت " + entityLabel + "...";
         try {
             const payload = editing
-                ? { action: "updateGroup", id: ctx.gid, name: title, bio: bio.value }
-                : { action: entityKind === "channel" ? "createChannel" : "createGroup", name: title, bio: bio.value, memberIds: [...picker.selected.keys()] };
+                ? { action: "updateGroup", id: ctx.gid, name: title, bio: bio.value, username: username.value }
+                : { action: entityKind === "channel" ? "createChannel" : "createGroup", name: title, bio: bio.value, username: username.value, memberIds: [...picker.selected.keys()] };
 
             if (pick.file) payload.avatarFileId = await uploadToBucket(await compressImage(pick.file, 512, 0.85));
             else if (pick.remove && editing) payload.removeAvatar = true;
@@ -2579,7 +2653,7 @@ function openGroupEditor(ctx) {
     });
 
     card.append(ui("h2", "", editing ? "ویرایش " + entityLabel : entityLabel + " جدید"), preview,
-        ui("p", "pc-bio empty", "برای انتخاب عکس " + entityLabel + "، روی دایره بزن."), pick.input, name, bio);
+        ui("p", "pc-bio empty", "برای انتخاب عکس " + entityLabel + "، روی دایره بزن."), pick.input, name, username, bio);
     if (picker) card.append(ui("div", "pc-members-title", "افزودن عضو"), picker.node);
     card.append(message, save, cancel);
 
@@ -2647,12 +2721,12 @@ async function openChatInfo(ctx) {
         const owner = info.owner === me;
         const mePerms = new Set((info.me && info.me.perms) || []);
         const canInfo = owner || mePerms.has("info");
-        const canAdd = owner || mePerms.has("add");
+        const canAdd = owner || (!info.isChannel && mePerms.has("add"));
         const canBan = owner || mePerms.has("ban");
         const onChanged = () => ctx.onChanged && ctx.onChanged();
 
         const buttons = [];
-        if (canInfo) buttons.push({ label: "✏️ ویرایش گروه", run: () => openGroupEditor({ mode: "edit", gid: ctx.gid, current: { name: ctx.title }, onDone: onChanged }) });
+        if (canInfo) buttons.push({ label: info.isChannel ? "✏️ ویرایش کانال" : "✏️ ویرایش گروه", run: () => openGroupEditor({ mode: "edit", entityKind: info.isChannel ? "channel" : "group", gid: ctx.gid, current: { name: ctx.title }, onDone: onChanged }) });
         if (canAdd) buttons.push({ label: "➕ افزودن عضو", run: () => openAddMembers({ gid: ctx.gid, existingIds: info.members.map(x => x.id), onDone: onChanged }) });
         if (owner) {
             buttons.push({ label: "🗑️ حذف گروه", danger: true, run: async () => {
@@ -3436,6 +3510,7 @@ const Notifier = (() => {
         link.href = chat.href;
         if (chat.kind !== "tool" && chat.kind !== "person") link.dataset.key = chat.key;
         link.dataset.ckey = chat.key;
+        if (chat.profileId) link.dataset.profileId = chat.profileId;
 
         const avatar = document.createElement("div");
         avatar.className = "cl-avatar";
@@ -3448,7 +3523,7 @@ const Notifier = (() => {
         const titleRow = document.createElement("div");
         titleRow.className = "cl-title-row";
 
-        const icon = { ring: "👥", ugroup: "👥", ann: "📢" }[chat.kind];
+        const icon = chat.kind === "ann" || (chat.kind === "ugroup" && chat.entityKind === "channel") ? "📢" : ({ ring: "👥", ugroup: "👥" }[chat.kind]);
         if (icon && chat.kind !== "tool") {
             const k = document.createElement("span");
             k.className = "cl-kind";
@@ -3555,6 +3630,27 @@ const Notifier = (() => {
         });
     }
 
+    function paintOfficialBadges(root) {
+        (root || document).querySelectorAll(".cl-item[data-profile-id]").forEach(item => {
+            const profileId = item.dataset.profileId;
+            const profile = profileCache.get(profileId) || {};
+            const verified = profileId === "chan-ann" || profile.verified === true;
+            const titleRow = item.querySelector(".cl-title-row");
+            if (!titleRow) return;
+            const existing = titleRow.querySelector(".official-verified");
+            if (!verified) { if (existing) existing.remove(); return; }
+            if (existing) return;
+            const mark = document.createElement("span");
+            mark.className = "official-verified";
+            mark.setAttribute("role", "img");
+            mark.setAttribute("aria-label", "نشان رسمی تأییدشده");
+            mark.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#2598ff" d="M12 1.8l2.35 1.55 2.82-.08 1.23 2.54 2.54 1.23-.08 2.82L22.4 12l-1.54 2.35.08 2.82-2.54 1.23-1.23 2.54-2.82-.08L12 22.4l-2.35-1.54-2.82.08-1.23-2.54-2.54-1.23.08-2.82L1.6 12l1.54-2.35-.08-2.82L5.6 5.6l1.23-2.54 2.82.08z"/><path d="M7.2 12.2l3.05 3.05 6.6-6.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            const title = titleRow.querySelector(".cl-title");
+            if (title) title.insertAdjacentElement("afterend", mark);
+            else titleRow.appendChild(mark);
+        });
+    }
+
     function render() {
         const q = normalize(query);
 
@@ -3607,6 +3703,8 @@ const Notifier = (() => {
             syncGroupTitles();
             paintAvatars(listBox);
             paintAvatars(peopleBox);
+            paintOfficialBadges(listBox);
+            paintOfficialBadges(peopleBox);
         });
     }
 
@@ -3623,6 +3721,7 @@ const Notifier = (() => {
         chats.forEach(chat => {
             if (chat.kind !== "ugroup") return;
             const p = profileCache.get(chat.gid);
+            if (p) chat.entityKind = p.entityKind || "group";
             if (p && p.name && p.name !== chat.title) { chat.title = p.name; chat.letter = p.name.trim().charAt(0) || "گ"; changed = true; }
         });
         if (changed) render();
@@ -3941,7 +4040,7 @@ const Notifier = (() => {
                 if (!chats.has(key)) {
                     chats.set(key, {
                         key, kind: "ugroup", gid: team.$id, entityKind: isChannel ? "channel" : "group",
-                        href: "chat.html?type=group&id=" + encodeURIComponent(team.$id),
+                        href: "chat.html?type=" + (isChannel ? "channel" : "group") + "&id=" + encodeURIComponent(team.$id),
                         title: displayTitle, letter: title.trim().charAt(0) || "گ",
                         profileId: team.$id, last: null, fresh: true
                     });
@@ -4108,7 +4207,7 @@ const Notifier = (() => {
             close.addEventListener("click", () => closeOverlay(overlay));
             groupBtn.addEventListener("click", () => {
                 closeOverlay(overlay);
-                openGroupEditor({ mode: "create", entityKind: "group", onDone: goToCreatedEntity });
+                openGroupEditor({ mode: "create", entityKind: "group", onDone: gid => goToCreatedEntity(gid, "group") });
             });
             channelBtn.addEventListener("click", async () => {
                 channelBtn.disabled = true;
@@ -4116,7 +4215,7 @@ const Notifier = (() => {
                     const ent = await callServer({ action: "getEntitlements" });
                     if (!ent.isPro) { closeOverlay(overlay); appToast("ساخت کانال فقط برای کاربران Pro فعال است."); window.location.href = "pro.html"; return; }
                     closeOverlay(overlay);
-                    openGroupEditor({ mode: "create", entityKind: "channel", onDone: goToCreatedEntity });
+                    openGroupEditor({ mode: "create", entityKind: "channel", onDone: gid => goToCreatedEntity(gid, "channel") });
                 } catch (error) {
                     appToast(error.message || "وضعیت اشتراک بررسی نشد.");
                     channelBtn.disabled = false;
@@ -4127,13 +4226,14 @@ const Notifier = (() => {
             overlay.addEventListener("click", event => { if (event.target === overlay) closeOverlay(overlay); });
             document.body.appendChild(overlay);
         }
-        function goToCreatedEntity(gid) {
+        function goToCreatedEntity(gid, entityKind) {
             try {
                 const known = JSON.parse(localStorage.getItem("knownGroups") || "[]");
                 if (!known.includes(gid)) known.push(gid);
                 localStorage.setItem("knownGroups", JSON.stringify(known));
             } catch (_) {}
-            window.location.href = "chat.html?type=group&id=" + encodeURIComponent(gid);
+            const routeType = entityKind === "channel" ? "channel" : "group";
+            window.location.href = "chat.html?type=" + routeType + "&id=" + encodeURIComponent(gid);
         }
         document.getElementById("newGroupBtn").addEventListener("click", openCreateChooser);
 

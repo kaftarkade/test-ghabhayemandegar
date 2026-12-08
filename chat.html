@@ -1962,6 +1962,10 @@ html, body, button, input, textarea, select, option { font-family: var(--app-fon
 <script>
 (function(){try{const allowed=["Vazirmatn", "Noto Sans Arabic", "Noto Naskh Arabic", "Cairo", "Tajawal", "IBM Plex Sans Arabic", "Almarai", "Amiri", "Changa", "Rubik", "Lalezar", "Tahoma", "Arial", "system-ui", "serif"];const saved=localStorage.getItem("appFont");if(saved&&allowed.includes(saved))document.documentElement.style.setProperty("--app-font", "\""+saved+"\"");}catch(_){}})();
 </script>
+<style>
+.official-verified{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-inline-start:6px;vertical-align:middle;flex:0 0 18px}
+.official-verified svg{display:block;width:18px;height:18px}
+</style>
 </head>
 <body class="messenger-page chat-page">
 
@@ -3929,26 +3933,45 @@ const Notifier = (() => {
         el.subtitle.textContent = "گروه حلقه";
         el.icon.textContent = "👥";
         document.title = RING_NAMES[group] + " | حلقات صالحین";
-    } else if (type === "group") {
+    } else if (type === "group" || type === "channel") {
         const gid = params.get("id");
-        el.title.textContent = "گروه";
+        const isChannelRoute = type === "channel";
+        el.title.textContent = isChannelRoute ? "کانال" : "گروه";
         el.description.textContent = "در حال بارگذاری...";
-        el.subtitle.textContent = "گروه";
-        el.icon.textContent = "👥";
+        el.subtitle.textContent = isChannelRoute ? "کانال اختصاصی" : "گروه";
+        el.icon.textContent = isChannelRoute ? "📢" : "👥";
 
         try {
-            const team = await appwriteTeams.get({ teamId: gid });   // فقط اعضا می‌توانند
+            let entityInfo = null;
+            try { entityInfo = await callServer({ action: "groupInfo", id: gid }); }
+            catch (_) {
+                try { entityInfo = await callServer({ action: "previewGroup", id: gid }); } catch (_) {}
+            }
+            const team = await appwriteTeams.get({ teamId: gid }).catch(() => ({ name: entityInfo && entityInfo.name ? entityInfo.name : "گفت‌وگو" }));
+            const isChannelEntity = entityInfo ? entityInfo.isChannel === true : isChannelRoute;
+
+            if (entityInfo && entityInfo.isChannel !== isChannelRoute) {
+                const correctedType = entityInfo.isChannel ? "channel" : "group";
+                window.location.replace("chat.html?type=" + correctedType + "&id=" + encodeURIComponent(gid));
+                return;
+            }
+
             channelId = "g:" + gid;
             channelKey = "g:" + gid;
             groupId = gid;
-            allowed = true;
-            canSend = true;
+            allowed = !!(entityInfo && (entityInfo.isMember === true || (Array.isArray(entityInfo.members) && entityInfo.members.length >= 0)));
+            canSend = isChannelEntity ? !!(entityInfo && entityInfo.owner === account.$id) : allowed;
 
             el.title.textContent = team.name;
-            el.description.textContent = "گروه گفت‌وگو";
-            document.title = team.name + " | حلقات صالحین";
+            el.description.textContent = isChannelEntity
+                ? "کانال اختصاصی · انتشار محتوا فقط توسط سازنده"
+                : "گروه گفت‌وگوی اعضا";
+            el.subtitle.textContent = entityInfo
+                ? Number(entityInfo.memberCount || 0).toLocaleString("fa-IR") + " عضو"
+                : "برای مشاهدهٔ گفتگو، عضویت لازم است";
+            document.title = team.name + (isChannelEntity ? " | کانال" : " | گروه") + " | حلقات صالحین";
         } catch (_) {
-            showBlocked("دسترسی نداری", "این گروه وجود ندارد یا عضو آن نیستی.", "🔒");
+            showBlocked("دسترسی نداری", "این گروه یا کانال وجود ندارد یا عضو آن نیستی.", "🔒");
             return;
         }
     } else if (type === "saved") {
@@ -4005,6 +4028,32 @@ const Notifier = (() => {
         return;
     }
 
+    if (!allowed && groupId) {
+        el.box.replaceChildren();
+        const joinCard = document.createElement("div");
+        joinCard.className = "chat-empty";
+        joinCard.textContent = type === "channel"
+            ? "برای مشاهدهٔ مطالب این کانال، ابتدا عضو شو."
+            : "برای مشاهدهٔ پیام‌های این گروه، ابتدا عضو شو.";
+        const joinButton = document.createElement("button");
+        joinButton.type = "button";
+        joinButton.className = "chat-send";
+        joinButton.textContent = "عضویت";
+        joinButton.addEventListener("click", async () => {
+            joinButton.disabled = true;
+            joinButton.textContent = "در حال عضویت...";
+            try {
+                await callServer({ action: "joinGroup", id: groupId });
+                location.reload();
+            } catch (error) {
+                joinButton.disabled = false;
+                joinButton.textContent = "عضویت";
+                notify(error.message || "عضویت انجام نشد.");
+            }
+        });
+        el.box.append(joinCard, joinButton);
+        return;
+    }
     if (!allowed) {
         showBlocked("دسترسی نداری", "تو عضو این گفت‌وگو نیستی.", "🔒");
         return;
@@ -4014,7 +4063,9 @@ const Notifier = (() => {
         el.form.hidden = false;
     } else {
         el.readonly.hidden = false;
-        el.readonly.textContent = "فقط مدیران می‌توانند در این کانال اطلاعیه منتشر کنند.";
+        el.readonly.textContent = type === "channel"
+            ? "این کانال یک‌طرفه است؛ فقط سازنده می‌تواند محتوا منتشر کند."
+            : "فقط مدیران می‌توانند در این کانال اطلاعیه منتشر کنند.";
     }
 
     // پروفایل (عکس + بیوگرافی) کانال پایگاه و گروه‌ها
@@ -4022,6 +4073,14 @@ const Notifier = (() => {
     const canEditChannel = !!channelProfileId &&
         (isAdmin || (channelId === "announcements" ? isManager : managerRing === channelId));
     const channelTitle = el.title.textContent;
+    if (type === "announcements") {
+        const officialMark = document.createElement("span");
+        officialMark.className = "official-verified";
+        officialMark.setAttribute("role", "img");
+        officialMark.setAttribute("aria-label", "کانال رسمی تأییدشده");
+        officialMark.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#2598ff" d="M12 1.8l2.35 1.55 2.82-.08 1.23 2.54 2.54 1.23-.08 2.82L22.4 12l-1.54 2.35.08 2.82-2.54 1.23-1.23 2.54-2.82-.08L12 22.4l-2.35-1.54-2.82.08-1.23-2.54-2.54-1.23.08-2.82L1.6 12l1.54-2.35-.08-2.82L5.6 5.6l1.23-2.54 2.82.08z"/><path d="M7.2 12.2l3.05 3.05 6.6-6.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        el.title.insertAdjacentElement("afterend", officialMark);
+    }
 
     // مدیر کل همه را؛ مدیر حلقه پیام‌های کانال پایگاه و حلقهٔ خودش را حذف می‌کند
     let canModerate = !otherId && !groupId && channelId !== "saved" && channelId !== "announcements" && (isAdmin || (!!managerRing && channelId === managerRing));
@@ -4056,9 +4115,15 @@ const Notifier = (() => {
 
         let found = null;
         try {
-            const data = await callServer({ action: "searchUsers", q: "@" + username });
-            found = (data.users || []).find(u => String(u.un || "").toLowerCase() === key) || null;
+            const entity = await callServer({ action: "resolveEntityUsername", username: key });
+            if (entity && entity.found) found = { ...entity, isEntity: true };
         } catch (_) {}
+        if (!found) {
+            try {
+                const data = await callServer({ action: "searchUsers", q: "@" + username });
+                found = (data.users || []).find(u => String(u.un || "").toLowerCase() === key) || null;
+            } catch (_) {}
+        }
 
         mentionCache.set(key, found);
         return found;
@@ -4082,6 +4147,10 @@ const Notifier = (() => {
                 event.stopPropagation();
                 const user = await resolveMention(username);
                 if (!user) { notify("کاربری با آیدی «@" + username + "» پیدا نشد."); return; }
+                if (user.isEntity) {
+                    location.href = "chat.html?type=" + (user.entityKind === "channel" ? "channel" : "group") + "&id=" + encodeURIComponent(user.id);
+                    return;
+                }
                 if (user.id === account.$id) { location.href = "chat.html?type=saved"; return; }
                 openProfileCard(user.id, user.name, { hideDm: false });
             });

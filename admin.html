@@ -746,14 +746,18 @@ html, body, button, input, textarea, select, option { font-family: var(--app-fon
         </section>
 
         <section class="panel" id="verifiedEntityPanel" hidden>
-            <h2>تیک آبی رسمی گروه‌ها و کانال‌ها</h2>
-            <p>این نشان فقط با حساب مدیر کل قابل فعال یا غیرفعال‌کردن است.</p>
+            <h2>مدیریت تیک آبی رسمی</h2>
+            <p>مدیر کل می‌تواند نشان رسمی حساب‌های شخصی، گروه‌ها و کانال‌ها را فعال یا غیرفعال کند.</p>
             <form id="verifiedEntityForm">
-                <label for="verifiedEntityType">نوع مقصد</label>
-                <select id="verifiedEntityType" required><option value="group">گروه کاربران</option><option value="channel">کانال پایگاه یا حلقه</option></select>
-                <label for="verifiedEntityId">شناسه گروه یا کانال</label>
-                <input id="verifiedEntityId" maxlength="36" required placeholder="شناسه دقیق گروه یا chan-ann">
-                <small>شناسه کانال‌ها: chan-ann برای کانال پایگاه و chan-ring1 تا chan-ring5 برای کانال حلقه‌ها.</small>
+                <label for="verifiedEntityType">نوع حساب یا مقصد</label>
+                <select id="verifiedEntityType" required>
+                    <option value="user">حساب شخصی</option>
+                    <option value="group">گروه کاربران</option>
+                    <option value="channel">کانال پایگاه یا حلقه</option>
+                </select>
+                <label for="verifiedEntityId" id="verifiedEntityIdLabel">آیدی یا شناسه حساب شخصی</label>
+                <input id="verifiedEntityId" maxlength="36" required placeholder="مثلاً matin یا @matin">
+                <small id="verifiedEntityHint">آیدی عمومی کاربر را با @ یا بدون آن وارد کن؛ برای حساب بدون آیدی، شناسه کاربر در Appwrite را وارد کن.</small>
                 <label><input id="verifiedEntityValue" type="checkbox" checked> نمایش تیک آبی رسمی</label>
                 <button type="submit">ذخیره وضعیت تیک</button>
             </form>
@@ -1428,6 +1432,28 @@ document.addEventListener("DOMContentLoaded", async function () {
     document.querySelectorAll(".admin-modal").forEach(x => x.hidden = true);
 
     const verifiedEntityForm = document.getElementById("verifiedEntityForm");
+    const verifiedEntityType = document.getElementById("verifiedEntityType");
+    const verifiedEntityIdLabel = document.getElementById("verifiedEntityIdLabel");
+    const verifiedEntityHint = document.getElementById("verifiedEntityHint");
+    function updateVerifiedTargetHelp() {
+        if (!verifiedEntityType || !verifiedEntityIdLabel || !verifiedEntityHint) return;
+        const type = verifiedEntityType.value;
+        if (type === "user") {
+            verifiedEntityIdLabel.textContent = "آیدی یا شناسه حساب شخصی";
+            verifiedEntityHint.textContent = "آیدی عمومی کاربر را با @ یا بدون آن وارد کن؛ برای حساب بدون آیدی، شناسه کاربر در Appwrite را وارد کن.";
+            document.getElementById("verifiedEntityId").placeholder = "مثلاً matin یا @matin";
+        } else if (type === "channel") {
+            verifiedEntityIdLabel.textContent = "آیدی یا شناسه کانال";
+            verifiedEntityHint.textContent = "آیدی عمومی کانال را با @ یا بدون آن وارد کن؛ برای کانال اصلی پایگاه از chan-ann استفاده کن.";
+            document.getElementById("verifiedEntityId").placeholder = "مثلاً @kanal یا chan-ann";
+        } else {
+            verifiedEntityIdLabel.textContent = "آیدی یا شناسه گروه";
+            verifiedEntityHint.textContent = "آیدی عمومی گروه را با @ یا بدون آن وارد کن.";
+            document.getElementById("verifiedEntityId").placeholder = "مثلاً @groupname";
+        }
+    }
+    verifiedEntityType?.addEventListener("change", updateVerifiedTargetHelp);
+    updateVerifiedTargetHelp();
     verifiedEntityForm?.addEventListener("submit", async e => {
         e.preventDefault();
         const message = document.getElementById("verifiedEntityMessage");
