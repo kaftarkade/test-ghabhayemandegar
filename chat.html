@@ -427,48 +427,6 @@ button {
         padding: 7px;
     }
 }
-
-/* FANI glass bottom navigation: coordinated with page theme */
-:root { color-scheme: light dark; }
-.bottom-nav {
-  position: fixed !important;
-  z-index: 80 !important;
-  left: max(12px, env(safe-area-inset-left)) !important;
-  right: max(12px, env(safe-area-inset-right)) !important;
-  bottom: max(10px, env(safe-area-inset-bottom)) !important;
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 5px !important;
-  padding: 7px !important;
-  border: 1px solid color-mix(in srgb, var(--text, #222) 22%, transparent) !important;
-  border-radius: 999px !important;
-  background: color-mix(in srgb, var(--surface, var(--card, #fff)) 72%, transparent) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(155%);
-  backdrop-filter: blur(22px) saturate(155%);
-  box-shadow: 0 12px 38px #0003, inset 0 1px 0 #ffffff35 !important;
-}
-.bottom-nav a {
-  min-height: 64px !important;
-  border-radius: 999px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
-  color: var(--muted, #777) !important;
-  transition: background .22s ease, color .22s ease, transform .22s ease !important;
-}
-.bottom-nav a.active {
-  background: color-mix(in srgb, var(--text, #222) 13%, transparent) !important;
-  color: var(--text, #222) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text, #222) 18%, transparent) !important;
-}
-.bottom-nav a:active { transform: scale(.97); }
-.bottom-nav svg { width: 25px !important; height: 25px !important; }
-@media (prefers-reduced-motion: reduce) {
-  .bottom-nav a { transition: none !important; }
-}
-
 </style>
     <style>
 @font-face {
@@ -1333,18 +1291,6 @@ button.pc-dm { width: 100%; border: none; font: inherit; cursor: pointer; }
     font-size: 14px;
 }
 
-.chat-retry {
-    display: block;
-    margin: 0 auto 18px;
-    padding: 10px 20px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-}
-
 .chat-day {
     align-self: center;
     margin: 8px 0 4px;
@@ -1618,9 +1564,6 @@ button.pc-dm { width: 100%; border: none; font: inherit; cursor: pointer; }
 .chat-quote span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 
 .chat-edited { font-style: italic; }
-.chat-ticks { font-weight: 800; letter-spacing: -2px; color: var(--muted); }
-.chat-ticks.read { color: #2997e8; }
-.chat-pinned-label { color: var(--accent); font-weight: 700; }
 
 /* نوار پاسخ / ویرایش بالای کادر پیام */
 .chat-context {
@@ -1747,6 +1690,101 @@ html, body, button, input, textarea, select, option {
 /* آیکن‌های SVG (جایگزین ایموجی) */
 .ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; flex: 0 0 auto; }
 .ic-wrap { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+
+
+/* ظاهر نوار ارسال پیام؛ هماهنگ با تم و رنگ انتخاب‌شده */
+.chat-composer {
+    box-sizing: border-box;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--page);
+    border-top: 1px solid var(--border);
+}
+
+.chat-composer-row {
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.chat-composer textarea {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.chat-composer textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 13%, transparent);
+}
+
+.chat-composer .chat-attach {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    background: var(--surface);
+    color: var(--green);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+.chat-composer #chatSend {
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    color: #fff;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--green) 22%, transparent);
+    transition: filter .18s ease, transform .18s ease;
+}
+
+.chat-composer #chatSend:active {
+    transform: translateY(1px);
+    filter: brightness(.96);
+}
+
+.chat-composer #chatSend:disabled {
+    opacity: .6;
+    cursor: wait;
+    box-shadow: none;
+}
+
+@media (max-width: 480px) {
+    .chat-composer { padding-inline: 9px; }
+    .chat-composer-row { gap: 7px; }
+    .chat-composer #chatSend { padding-inline: 15px; }
+}
+
+
+/* پنل انتخاب محتوا و نمایش چند پیوست */
+/* پنل پیوست به شکل برگهٔ پایینی پیام‌رسان */
+.chat-picker-panel { position:fixed; z-index:1200; inset-inline:0; bottom:0; max-height:min(72vh,620px); overflow:auto; padding:14px 14px calc(18px + env(safe-area-inset-bottom)); border:1px solid var(--border); border-radius:24px 24px 0 0; background:var(--surface); color:var(--text); box-shadow:0 -12px 42px rgba(0,0,0,.28); }
+.chat-picker-panel[hidden] { display:none; }
+.chat-picker-backdrop { position:fixed; z-index:1199; inset:0; background:rgba(0,0,0,.48); }
+.chat-picker-grabber { width:42px; height:5px; margin:0 auto 14px; border-radius:9px; background:var(--muted); opacity:.55; }
+.chat-picker-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; font-weight:800; }
+.chat-picker-close { width:34px; height:34px; border:0; border-radius:50%; background:var(--green-light); color:var(--green-dark); font-size:21px; }
+.chat-picker-options { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+.chat-picker-options button { min-width:0; min-height:76px; padding:9px 3px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; border:1px solid var(--border); border-radius:15px; background:var(--page); color:var(--text); font:inherit; font-size:11px; cursor:pointer; }
+.chat-picker-options button svg { width:25px; height:25px; stroke:var(--green); }
+.chat-picker-hint { margin-top:13px; color:var(--muted); font-size:11px; line-height:1.8; }
+.chat-picker-preview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin-top:12px; }
+.chat-picker-preview img,.chat-picker-preview video { width:100%; height:90px; object-fit:cover; border-radius:9px; background:var(--page); }
+@media(max-width:390px){.chat-picker-options{grid-template-columns:repeat(3,minmax(0,1fr));}}
+.chat-attachment { display:flex; flex-wrap:nowrap; overflow-x:auto; align-items:stretch; gap:8px; }
+.chat-attachment-card { min-width:150px; max-width:190px; display:grid; grid-template-columns:42px minmax(0,1fr) 25px; align-items:center; gap:7px; padding:6px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+.chat-attachment-card img,.chat-attachment-card .chat-attachment-icon { width:42px; height:42px; border-radius:9px; object-fit:cover; }
+.chat-attachment-card .chat-attachment-icon { display:grid; place-items:center; background:var(--green-light); color:var(--green-dark); font-size:10px; }
+.chat-attachment-card span:not(.chat-attachment-icon) { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; }
+.chat-attachment-card button { min-height:28px; padding:0; color:#dc2626; }
+.chat-media-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; max-width:min(320px,78vw); padding:5px; background:var(--green-light); }
+.chat-media-grid .chat-media-item { min-width:0; min-height:90px; overflow:hidden; border-radius:10px; background:var(--surface); }
+.chat-media-grid .chat-media-item img,.chat-media-grid .chat-media-item video { width:100%; height:130px; max-height:130px; object-fit:cover; }
+.chat-media-grid .chat-placeholder { width:100%; height:130px; }
+.chat-media-item[data-kind="audio"],.chat-media-item[data-kind="file"] { display:flex; align-items:center; padding:7px; }
+.chat-audio-item,.chat-file-item { display:grid; gap:6px; width:100%; min-width:0; font-size:11px; overflow-wrap:anywhere; }
+.chat-audio-item audio { width:100%; max-width:220px; height:34px; }
+.chat-file-item small { color:var(--muted); }
+.chat-file-item a { color:var(--green); font-weight:800; text-decoration:none; }
 
 </style>
     <link rel="manifest" href="manifest.webmanifest">
@@ -1928,10 +1966,10 @@ html, body, button, input, textarea, select, option {
 
 <header class="messenger-header">
     <a href="index.html" class="messenger-brand">
-        
+        <span class="brand-icon">ح</span>
         <span>
             <strong>حلقات صالحین</strong>
-            
+            <small id="chatHeaderSubtitle">پیام‌رسان پایگاه</small>
         </span>
     </a>
 
@@ -1956,17 +1994,51 @@ html, body, button, input, textarea, select, option {
 
     <form id="chatForm" class="chat-composer" hidden>
         <div id="chatContext" class="chat-context" hidden></div>
+        <div id="chatPickerBackdrop" class="chat-picker-backdrop" hidden></div>
+        <div id="chatPickerPanel" class="chat-picker-panel" hidden>
+            <div class="chat-picker-grabber"></div>
+            <div class="chat-picker-head">
+                <span>افزودن به پیام</span>
+                <button type="button" id="chatPickerClose" class="chat-picker-close" aria-label="بستن">×</button>
+            </div>
+            <div class="chat-picker-options">
+                <button type="button" data-pick="media" aria-label="گالری">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>گالری</span>
+                </button>
+                <button type="button" data-pick="file" aria-label="فایل">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>فایل</span>
+                </button>
+                <button type="button" data-pick="location" aria-label="موقعیت مکانی">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>موقعیت</span>
+                </button>
+                <button type="button" data-pick="contact" aria-label="مخاطب">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v8m-4-4h8"/></svg><span>مخاطب</span>
+                </button>
+                <button type="button" data-pick="audio" aria-label="آهنگ">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>آهنگ</span>
+                </button>
+            </div>
+            <div id="chatPickerHint" class="chat-picker-hint">حداکثر ۵ عکس، ویدیو، آهنگ یا فایل را انتخاب کن. برای دسترسی به گالری گوشی، انتخابگر رسانهٔ اندروید باز می‌شود.</div>
+            <div id="chatPickerPreview" class="chat-picker-preview" hidden></div>
+        </div>
         <div id="chatAttachment" class="chat-attachment" hidden></div>
 
         <div class="chat-composer-row">
             <button type="button" id="chatAttachBtn" class="chat-attach"
-                    aria-label="ارسال عکس یا ویدیو">📎</button>
+                    aria-label="افزودن محتوا">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none"
+                     stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.9 1.9 0 0 1-2.6-2.6l8.5-8.5"/>
+                </svg>
+            </button>
             <textarea id="chatInput" rows="1" maxlength="1000" dir="auto"
                       placeholder="پیامت را بنویس..." aria-label="متن پیام"></textarea>
             <button type="submit" id="chatSend">ارسال</button>
         </div>
 
-        <input type="file" id="chatFile" accept="image/*,video/*" hidden>
+        <input type="file" id="chatFile" accept="image/*,video/*" multiple hidden>
     </form>
 
     <p id="chatReadonly" class="chat-readonly" hidden></p>
@@ -2344,7 +2416,6 @@ async function loadProfiles(ids) {
                     name: row.display_name || "",
                     bio: content.bio || "",
                     avatar: content.avatar || "",
-                    avatarGallery: Array.isArray(content.avatarGallery) ? content.avatarGallery.slice(0, 5) : (content.avatar ? [content.avatar] : []),
                     un: content.un || "",
                     ph: content.hp ? "" : (content.ph || ""),
                     hp: !!content.hp
@@ -3167,8 +3238,7 @@ const ADMIN_PERM_LABELS = [
     ["delete", "حذف پیام‌ها"],
     ["ban", "حذف و محروم کردن کاربران"],
     ["add", "افزودن کاربران"],
-    ["admins", "افزودن مدیران جدید"],
-    ["pin", "سنجاق کردن پیام‌ها"]
+    ["admins", "افزودن مدیران جدید"]
 ];
 
 function openAdminEditor({ gid, member, me, onDone }) {
@@ -3775,25 +3845,8 @@ const Notifier = (() => {
 
 (async function () {
     const POLL_MS = 5000; // پشتیبان؛ پیام‌ها اصلاً از طریق Realtime لحظه‌ای می‌رسند
-    // سقف پیوست پیام: عادی ۲۰ مگابایت، Pro و مدیر کل ۱۰۰ مگابایت.
-    const MAX_NORMAL_UPLOAD = 20 * 1024 * 1024;
-    const MAX_PRO_UPLOAD = 100 * 1024 * 1024;
-    let chatUploadLimit = MAX_NORMAL_UPLOAD;
-    let chatUploadEntitlementLoaded = false;
-
-    async function refreshChatUploadLimit() {
-        if (chatUploadEntitlementLoaded) return chatUploadLimit;
-        try {
-            const ent = await callServer({ action: "getEntitlements" });
-            chatUploadLimit = ent && ent.isPro === true ? MAX_PRO_UPLOAD : MAX_NORMAL_UPLOAD;
-            chatUploadEntitlementLoaded = true;
-        } catch (error) {
-            // در صورت خطای سرور، حالت امن: محدودیت حساب عادی.
-            chatUploadLimit = MAX_NORMAL_UPLOAD;
-            chatUploadEntitlementLoaded = true;
-        }
-        return chatUploadLimit;
-    }
+    const MAX_VIDEO = 25 * 1024 * 1024;
+    const MAX_IMAGE = 15 * 1024 * 1024;
     const REPORT_REASONS = ["محتوای نامناسب", "توهین یا آزار", "هرزنامه یا تبلیغ", "سایر"];
 
     const el = {
@@ -3809,6 +3862,11 @@ const Notifier = (() => {
         readonly: document.getElementById("chatReadonly"),
         attachBtn: document.getElementById("chatAttachBtn"),
         file: document.getElementById("chatFile"),
+        picker: document.getElementById("chatPickerPanel"),
+        pickerBackdrop: document.getElementById("chatPickerBackdrop"),
+        pickerClose: document.getElementById("chatPickerClose"),
+        pickerHint: document.getElementById("chatPickerHint"),
+        pickerPreview: document.getElementById("chatPickerPreview"),
         attachment: document.getElementById("chatAttachment"),
         context: document.getElementById("chatContext")
     };
@@ -3850,19 +3908,6 @@ const Notifier = (() => {
         }
         return;
     }
-
-    let verifiedUserIds = new Set();
-    let verifiedGroupIds = new Set();
-    let verifiedChannelIds = new Set();
-    try {
-        const [verifiedResult, entityResult] = await Promise.all([
-            callServer({ action: "getVerifiedUsers" }),
-            callServer({ action: "getVerifiedEntities" })
-        ]);
-        verifiedUserIds = new Set((verifiedResult.ids || []).map(String));
-        verifiedGroupIds = new Set((entityResult.groups || []).map(String));
-        verifiedChannelIds = new Set((entityResult.channels || []).map(String));
-    } catch (e) { console.warn("Verified badge list unavailable", e); }
 
     const isAdmin = account.$id === ADMIN_USER_ID;
     const labels = account.labels || [];
@@ -4001,8 +4046,6 @@ const Notifier = (() => {
 
     // مدیر کل همه را؛ مدیر حلقه پیام‌های کانال پایگاه و حلقهٔ خودش را حذف می‌کند
     let canModerate = !otherId && !groupId && channelId !== "saved" && channelId !== "announcements" && (isAdmin || (!!managerRing && channelId === managerRing));
-    let canPin = false;
-    let pinnedInfo = null;
 
     // نقش‌ها و اختیارات مدیران گروه کاربران
     const groupRoles = {};
@@ -4011,20 +4054,12 @@ const Notifier = (() => {
         if (!groupId) return;
         try {
             const info = await callServer({ action: "groupInfo", id: groupId });
-            if (info.isChannel) {
-                canSend = !!info.owner && info.owner === me;
-                el.subtitle.textContent = "کانال اختصاصی";
-                el.description.textContent = "فقط سازنده می‌تواند در این کانال محتوا منتشر کند.";
-                document.title = el.title.textContent + " | کانال";
-            }
             (info.members || []).forEach(m => {
                 if (m.role === "owner") groupRoles[m.id] = { title: "سازنده" };
                 else if (m.role === "admin") groupRoles[m.id] = { title: m.title || "مدیر" };
             });
             const perms = (info.me && info.me.perms) || [];
             canModerate = !!(info.me && (info.me.owner || perms.includes("delete")));
-            canPin = !!(info.me && (info.me.owner || perms.includes("pin")));
-            pinnedInfo = info.pin || null;
             lastSignature = null;
             render();
         } catch (_) {}
@@ -4078,42 +4113,9 @@ const Notifier = (() => {
         if (last < text.length) element.appendChild(document.createTextNode(text.slice(last)));
     }
 
-    function appendVerifiedBadge(parent, userId) {
-        if (!verifiedUserIds || !verifiedUserIds.has(String(userId))) return;
-        const badge = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        badge.setAttribute("viewBox", "0 0 24 24"); badge.setAttribute("width", "17"); badge.setAttribute("height", "17");
-        badge.setAttribute("aria-label", "حساب تأییدشده"); badge.setAttribute("role", "img");
-        badge.style.cssText = "display:inline-block;vertical-align:-3px;margin-inline-start:5px;flex:none";
-        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("fill", "#1689e8"); path.setAttribute("d", "M12 1.8l2.5 1.4 2.9-.1 1.4 2.5 2.5 1.4-.1 2.9 1.4 2.5-1.4 2.5.1 2.9-2.5 1.4-1.4 2.5-2.9-.1L12 22.2l-2.5-1.4-2.9.1-1.4-2.5-2.5-1.4.1-2.9L1.4 12l1.4-2.5-.1-2.9 2.5-1.4 1.4-2.5 2.9.1z");
-        const check = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        check.setAttribute("d", "M7.2 12.2l3.1 3.1 6.7-6.7"); check.setAttribute("fill", "none"); check.setAttribute("stroke", "white"); check.setAttribute("stroke-width", "2.2"); check.setAttribute("stroke-linecap", "round"); check.setAttribute("stroke-linejoin", "round");
-        badge.append(path, check); parent.appendChild(badge);
-    }
-
-    function paintVerifiedEntityBadge() {
-        const heading = el.title;
-        if (!heading) return;
-        heading.querySelectorAll(".verified-entity-badge").forEach(node => node.remove());
-        const id = groupId || channelProfileId;
-        const verified = groupId ? verifiedGroupIds.has(String(groupId)) : (channelProfileId && verifiedChannelIds.has(String(channelProfileId)));
-        if (!id || !verified) return;
-        const badge = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        badge.classList.add("verified-entity-badge");
-        badge.setAttribute("viewBox", "0 0 24 24"); badge.setAttribute("width", "18"); badge.setAttribute("height", "18");
-        badge.setAttribute("role", "img"); badge.setAttribute("aria-label", "گروه یا کانال رسمی تأییدشده");
-        badge.style.cssText = "display:inline-block;vertical-align:-3px;margin-inline-start:6px;flex:none";
-        const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        shape.setAttribute("fill", "#1689e8"); shape.setAttribute("d", "M12 1.8l2.5 1.4 2.9-.1 1.4 2.5 2.5 1.4-.1 2.9 1.4 2.5-1.4 2.5.1 2.9-2.5 1.4-1.4 2.5-2.9-.1L12 22.2l-2.5-1.4-2.9.1-1.4-2.5-2.5-1.4.1-2.9L1.4 12l1.4-2.5-.1-2.9 2.5-1.4 1.4-2.5 2.9.1z");
-        const tick = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        tick.setAttribute("d", "M7.2 12.2l3.1 3.1 6.7-6.7"); tick.setAttribute("fill", "none"); tick.setAttribute("stroke", "white"); tick.setAttribute("stroke-width", "2.2"); tick.setAttribute("stroke-linecap", "round"); tick.setAttribute("stroke-linejoin", "round");
-        badge.append(shape, tick); heading.appendChild(badge);
-    }
-
     function parseContent(row) {
-        const info = { text: "", fileId: "", kind: "", size: 0, reply: null, edited: false, fw: null, posterId: "", dur: 0, readBy: false };
+        const info = { text: "", fileId: "", kind: "", size: 0, files: [], reply: null, edited: false, fw: null, posterId: "", dur: 0 };
         const raw = row.content || "";
-
         if (raw.startsWith('{"_m":1')) {
             try {
                 const o = JSON.parse(raw);
@@ -4121,17 +4123,16 @@ const Notifier = (() => {
                 info.fileId = o.f || "";
                 info.kind = o.k || "";
                 info.size = o.s || 0;
+                info.files = Array.isArray(o.a) ? o.a : [];
+                if (!info.files.length && info.fileId) info.files = [{ f: info.fileId, k: info.kind, s: info.size }];
                 info.reply = o.r || null;
                 info.edited = !!o.e;
                 info.fw = o.fw ? (o.fw.n || "پیام") : null;
                 info.posterId = o.p || "";
                 info.dur = o.d || 0;
-                info.readBy = !!o.rd;
             } catch (_) { info.text = raw; }
-        } else {
-            info.text = raw;
-        }
-
+        } else info.text = raw;
+        if (row.pendingFiles) info.files = row.pendingFiles;
         if (row.pendingKind) info.kind = row.pendingKind;
         if (row.pendingReply) info.reply = row.pendingReply;
         info.localUrl = row.localUrl || "";
@@ -4139,16 +4140,26 @@ const Notifier = (() => {
     }
 
     function buildContent(o) {
-        if (!o.fileId && !o.reply && !o.edited) return o.text;
+        const files = Array.isArray(o.files) ? o.files : [];
+        if (!o.fileId && !files.length && !o.reply && !o.edited) return o.text;
         const out = { _m: 1, t: o.text };
         if (o.fileId) { out.f = o.fileId; out.k = o.kind; out.s = o.size; }
+        if (files.length) {
+            out.a = files.slice(0, 5).map(f => ({
+                f: f.fileId || f.f, k: f.kind || f.k, s: f.size || f.s || 0,
+                n: f.name || f.n || "محتوا", m: f.mime || f.m || ""
+            }));
+            if (!out.f) { out.f = out.a[0].f; out.k = out.a[0].k; out.s = out.a[0].s; }
+        }
         if (o.reply) out.r = o.reply;
         if (o.edited) out.e = 1;
         return JSON.stringify(out);
     }
 
     function snippetOf(info) {
-        return (info.text || (info.kind === "video" ? "ویدیو" : info.kind === "image" ? "تصویر" : "")).slice(0, 60);
+        const first = info.files && info.files[0];
+        const kind = first ? first.k : info.kind;
+        return (info.text || (kind === "video" ? "ویدیو" : kind === "audio" ? "موسیقی" : kind === "file" ? "فایل" : kind === "image" ? "تصویر" : "")).slice(0, 60);
     }
 
     /* ---------- فهرست پیام‌ها (در حافظه) ---------- */
@@ -4178,53 +4189,73 @@ const Notifier = (() => {
     function buildMedia(info) {
         const wrap = document.createElement("div");
         wrap.className = "chat-media";
+        const files = Array.isArray(info.files) && info.files.length
+            ? info.files.slice(0, 5)
+            : (info.fileId ? [{ f: info.fileId, k: info.kind, s: info.size, n: "محتوا" }] : []);
+        if (files.length > 1) wrap.classList.add("chat-media-grid");
 
-        const setImage = url => {
-            wrap.replaceChildren();
-            const img = document.createElement("img");
-            img.src = url;
-            img.alt = "تصویر";
-            img.addEventListener("click", () => {
-                if (Date.now() - lastLongPress < 700) return;
-                openImageViewer(url, "photo-" + Date.now(), info.fileId);
-            });
-            wrap.appendChild(img);
-        };
+        files.forEach(file => {
+            const id = file.f || file.fileId || "";
+            const kind = file.k || file.kind || "file";
+            const card = document.createElement("div");
+            card.className = "chat-media-item";
+            card.dataset.kind = kind;
+            const local = file.localUrl || (files.length === 1 ? info.localUrl : "");
 
-        const setVideo = url => {
-            wrap.replaceChildren();
-            const video = document.createElement("video");
-            video.src = url;
-            video.controls = true;
-            video.playsInline = true;
-            wrap.appendChild(video);
-            return video;
-        };
-
-        if (info.kind === "image") {
-            const ready = info.localUrl || fileUrlIfReady(info.fileId);
-            if (ready) {
-                setImage(ready);
-            } else {
+            if (local && kind === "image") {
+                const img = document.createElement("img");
+                img.src = local; img.alt = file.n || "تصویر";
+                card.appendChild(img);
+            } else if (!id) {
+                const pending = document.createElement("div");
+                pending.className = "chat-placeholder";
+                pending.textContent = "در حال ارسال...";
+                card.appendChild(pending);
+            } else if (kind === "image" || kind === "video") {
                 const holder = document.createElement("div");
                 holder.className = "chat-placeholder";
-                holder.textContent = "در حال بارگذاری تصویر...";
-                wrap.appendChild(holder);
-
-                lazyLoad(holder, () => {
-                    fileBlobUrl(info.fileId).then(setImage).catch(error => {
-                        holder.textContent = "تصویر بارگذاری نشد" +
-                            (error && error.code ? " (کد " + error.code + ")" : "");
-                    });
+                holder.textContent = kind === "image" ? "در حال بارگذاری تصویر..." : "در حال بارگذاری ویدیو...";
+                card.appendChild(holder);
+                lazyLoad(holder, async () => {
+                    try {
+                        const url = local || await fileLinkUrl(id, "view");
+                        if (kind === "image") {
+                            const img = document.createElement("img");
+                            img.src = url; img.alt = file.n || "تصویر";
+                            img.addEventListener("click", () => openImageViewer(url, "photo-" + Date.now(), id));
+                            card.replaceChildren(img);
+                        } else {
+                            const video = document.createElement("video");
+                            video.src = url; video.controls = true; video.playsInline = true;
+                            card.replaceChildren(video);
+                        }
+                    } catch (_) { holder.textContent = "محتوا بارگذاری نشد"; }
                 });
+            } else if (kind === "audio") {
+                const box = document.createElement("div");
+                box.className = "chat-audio-item";
+                const title = document.createElement("span");
+                title.textContent = file.n || "موسیقی";
+                const audio = document.createElement("audio");
+                audio.controls = true; audio.preload = "none";
+                fileLinkUrl(id, "view").then(url => { audio.src = url; })
+                    .catch(() => { title.textContent = "بارگذاری موسیقی ناموفق بود"; });
+                box.append(title, audio); card.appendChild(box);
+            } else {
+                const box = document.createElement("div");
+                box.className = "chat-file-item";
+                const title = document.createElement("span");
+                title.textContent = file.n || "فایل";
+                const size = document.createElement("small");
+                size.textContent = megabytes(Number(file.s || file.size || 0));
+                const link = document.createElement("a");
+                link.textContent = "دریافت فایل"; link.target = "_blank"; link.rel = "noopener";
+                fileLinkUrl(id, "download").then(url => { link.href = url; })
+                    .catch(() => { link.textContent = "دریافت در دسترس نیست"; });
+                box.append(title, size, link); card.appendChild(box);
             }
-        } else if (info.kind === "video") {
-            wrap.classList.add("vid");
-            wrap.appendChild(createVideoPlayer({
-                fileId: info.fileId, posterId: info.posterId, duration: info.dur,
-                size: info.size, localUrl: info.localUrl
-            }));
-        }
+            wrap.appendChild(card);
+        });
         return wrap;
     }
 
@@ -4253,18 +4284,10 @@ const Notifier = (() => {
         if (!rows.length) {
             const empty = document.createElement("div");
             empty.className = "chat-empty";
-            empty.textContent = loadErrorMessage || (canSend
+            empty.textContent = canSend
                 ? "هنوز پیامی نیست؛ اولین پیام را بفرست."
-                : "هنوز اطلاعیه‌ای منتشر نشده است.");
+                : "هنوز اطلاعیه‌ای منتشر نشده است.";
             el.box.appendChild(empty);
-            if (loadErrorMessage) {
-                const retry = document.createElement("button");
-                retry.type = "button";
-                retry.className = "chat-retry";
-                retry.textContent = "تلاش دوباره";
-                retry.addEventListener("click", () => loadMessages());
-                el.box.appendChild(retry);
-            }
             return;
         }
 
@@ -4312,7 +4335,6 @@ const Notifier = (() => {
                 const sender = document.createElement("span");
                 sender.className = "chat-sender";
                 sender.textContent = row.display_name || "عضو";
-                appendVerifiedBadge(sender, row.owner_id);
                 const gr = groupRoles[row.owner_id];
                 if (gr) {
                     const tag = document.createElement("span");
@@ -4346,7 +4368,7 @@ const Notifier = (() => {
                 wrap.appendChild(quote);
             }
 
-            if (info.kind) wrap.appendChild(buildMedia(info));
+            if ((info.kind || (info.files && info.files.length))) wrap.appendChild(buildMedia(info));
 
             if (info.text) {
                 const bubble = document.createElement("p");
@@ -4364,20 +4386,6 @@ const Notifier = (() => {
                 ? "در حال ارسال..."
                 : date.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
             meta.appendChild(time);
-
-            if (mine && !row.pending) {
-                const ticks = document.createElement("span");
-                ticks.className = "chat-ticks" + (info.readBy ? " read" : "");
-                ticks.textContent = info.readBy ? "✓✓" : "✓";
-                ticks.title = info.readBy ? "خوانده‌شده" : "ارسال‌شده";
-                meta.appendChild(ticks);
-            }
-            if (groupId && pinnedInfo && pinnedInfo.id === row.$id) {
-                const pinLabel = document.createElement("span");
-                pinLabel.className = "chat-pinned-label";
-                pinLabel.textContent = "سنجاق‌شده";
-                meta.appendChild(pinLabel);
-            }
 
             if (info.edited) {
                 const edited = document.createElement("span");
@@ -4426,15 +4434,12 @@ const Notifier = (() => {
     /* ---------- دریافت از سرور ---------- */
 
     let loading = false;
-    let loadErrorMessage = "";
 
     async function loadMessages() {
         if (loading) return;
         loading = true;
 
         try {
-            // دریافت پیام‌ها با همان مسیر مستقیم SDK که در نسخهٔ سالم پیام‌رسان استفاده می‌شد.
-            // مرتب‌سازی نزولی در Appwrite و سپس reverse، ترتیب نمایش قدیمی به جدید را حفظ می‌کند.
             const result = await appwriteTablesDB.listRows({
                 databaseId: APPWRITE_DATABASE_ID,
                 tableId: APPWRITE_MESSAGES_TABLE_ID,
@@ -4444,12 +4449,10 @@ const Notifier = (() => {
                     Appwrite.Query.limit(100)
                 ]
             });
-            const rows = Array.isArray(result.rows) ? result.rows : [];
 
             const cleared = ChatPrefs.clearedAt(channelKey);
-            const serverRows = rows
-                // فیلتر group_id قبلاً در Query.equal اعمال شده؛ فیلتر تکراری سمت مرورگر حذف شد.
-                .filter(r => r && r.record_type === "message" && (!cleared || r.$createdAt > cleared))
+            const serverRows = result.rows
+                .filter(r => r.record_type === "message" && (!cleared || r.$createdAt > cleared))
                 .reverse();
             const serverIds = new Set(serverRows.map(r => r.$id));
             const newest = serverRows.length ? serverRows[serverRows.length - 1].$createdAt : "";
@@ -4464,30 +4467,18 @@ const Notifier = (() => {
             );
 
             currentRows = serverRows.concat(keep);
-            loadErrorMessage = "";
             if (!el.status.textContent.startsWith("گزارش")) el.status.textContent = "";
             render();
 
             // پیام‌های این گفت‌وگو خوانده شد
             if (!document.hidden && newest) Notifier.markRead(channelKey, newest);
-            if (!document.hidden) {
-                const unreadIds = serverRows.filter(r => r.owner_id !== account.$id).filter(r => {
-                    const raw = String(r.content || "");
-                    if (!raw.startsWith('{"_m":1')) return true;
-                    try { return !JSON.parse(raw).rd; } catch (_) { return true; }
-                }).map(r => r.$id);
-                if (unreadIds.length) callServer({ action: "markRead", messageIds: unreadIds }).catch(() => {});
-            }
         } catch (error) {
             if (error && error.code === 401) {
                 window.location.replace("login.html");
                 return;
             }
             console.error("Load messages error:", error);
-            loadErrorMessage = "دریافت پیام‌ها ناموفق بود. اتصال یا دسترسی سرور را بررسی کن.";
-            lastSignature = null;
-            render(true);
-            notify("خطا در دریافت پیام‌ها؛ برای تلاش دوباره دکمهٔ داخل صفحه را بزن.");
+            notify("خطا در دریافت پیام‌ها؛ اتصال اینترنت را بررسی کن.");
         } finally {
             loading = false;
         }
@@ -4535,7 +4526,6 @@ const Notifier = (() => {
         const profile = profileCache.get(channelProfileId) || {};
         if (profile.bio) el.description.textContent = profile.bio;
         if (groupId && profile.name) el.title.textContent = profile.name;
-        paintVerifiedEntityBadge();
     }
 
     function chatInfoContext() {
@@ -4617,23 +4607,6 @@ const Notifier = (() => {
             if (!mine) items.push(report);
         }
 
-        if (groupId && canPin) {
-            const alreadyPinned = !!(pinnedInfo && pinnedInfo.id === row.$id);
-            items.push({
-                icon: "📌",
-                label: alreadyPinned ? "برداشتن سنجاق" : "سنجاق پیام",
-                run: async () => {
-                    try {
-                        await callServer({ action: "pinMessage", groupId, messageId: row.$id, unpin: alreadyPinned });
-                        const state = await callServer({ action: "groupInfo", id: groupId });
-                        pinnedInfo = state.pin || null;
-                        lastSignature = null;
-                        render(true);
-                        notify(alreadyPinned ? "سنجاق پیام برداشته شد." : "پیام سنجاق شد.");
-                    } catch (error) { notify(error.message || "عملیات انجام نشد."); }
-                }
-            });
-        }
         showSheet("", items);
     }
 
@@ -4947,66 +4920,110 @@ const Notifier = (() => {
         }
     });
 
-    /* ---------- پیوست (عکس / ویدیو) ---------- */
+    /* ---------- انتخاب محتوا از پنل داخلی ---------- */
+    let attached = [];
 
-    let attached = null; // { file, kind, previewUrl }
+    function closePicker() {
+        if (el.picker) el.picker.hidden = true;
+        if (el.pickerBackdrop) el.pickerBackdrop.hidden = true;
+    }
 
-    function clearAttachmentUi() {
-        attached = null;
-        el.file.value = "";
-        el.attachment.hidden = true;
-        el.attachment.replaceChildren();
+    function openPicker() {
+        if (el.picker) el.picker.hidden = false;
+        if (el.pickerBackdrop) el.pickerBackdrop.hidden = false;
+    }
+
+    function setPickerHint(message) {
+        if (el.pickerHint) el.pickerHint.textContent = message;
     }
 
     el.attachBtn.addEventListener("click", () => {
         if (editingId) { notify("در حالت ویرایش نمی‌شود فایل پیوست کرد."); return; }
-        el.file.click();
+        if (attached.length >= 5) { notify("حداکثر ۵ محتوا در هر پیام مجاز است."); return; }
+        if (el.picker.hidden) openPicker(); else closePicker();
     });
+    if (el.pickerClose) el.pickerClose.addEventListener("click", closePicker);
+    if (el.pickerBackdrop) el.pickerBackdrop.addEventListener("click", closePicker);
 
-    el.file.addEventListener("change", async () => {
-        const file = el.file.files[0];
-        if (!file) return;
+    async function shareLocationInMessage() {
+        closePicker();
+        if (!navigator.geolocation) { notify("دسترسی موقعیت مکانی در این مرورگر پشتیبانی نمی‌شود."); return; }
+        setPickerHint("در انتظار اجازهٔ دسترسی به موقعیت مکانی...");
+        navigator.geolocation.getCurrentPosition(position => {
+            const lat = position.coords.latitude.toFixed(6);
+            const lon = position.coords.longitude.toFixed(6);
+            el.input.value = (el.input.value ? el.input.value + "\\n" : "") +
+                "موقعیت مکانی من: https://maps.google.com/?q=" + lat + "," + lon;
+            el.input.dispatchEvent(new Event("input", { bubbles: true }));
+            notify("موقعیت به متن پیام اضافه شد؛ برای ارسال، دکمهٔ ارسال را بزن.");
+            el.input.focus();
+        }, () => notify("دسترسی به موقعیت مکانی داده نشد یا دریافت موقعیت ممکن نبود."),
+        { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
+    }
 
-        const kind = file.type.startsWith("image/") ? "image"
-            : file.type.startsWith("video/") ? "video" : "";
-
-        if (!kind) { notify("فقط عکس و ویدیو قابل ارسال است."); clearAttachmentUi(); return; }
-        const maxUpload = await refreshChatUploadLimit();
-        if (file.size > maxUpload) {
-            const limitLabel = maxUpload === MAX_PRO_UPLOAD ? "۱۰۰" : "۲۰";
-            notify("حجم فایل برای حساب شما حداکثر " + limitLabel + " مگابایت است.");
-            clearAttachmentUi();
+    async function shareContactInMessage() {
+        closePicker();
+        if (!("contacts" in navigator) || !navigator.contacts.select) {
+            notify("انتخاب مخاطب در این مرورگر پشتیبانی نمی‌شود.");
             return;
         }
+        try {
+            const contacts = await navigator.contacts.select(["name", "tel"], { multiple: false });
+            if (!contacts || !contacts.length) return;
+            const c = contacts[0];
+            const name = (c.name || ["مخاطب"]).join(" ").trim();
+            const tel = (c.tel || []).join("، ");
+            el.input.value = (el.input.value ? el.input.value + "\\n" : "") +
+                "مخاطب: " + name + (tel ? "\\nشماره: " + tel : "");
+            el.input.dispatchEvent(new Event("input", { bubbles: true }));
+            notify("مخاطب به متن پیام اضافه شد؛ برای ارسال، دکمهٔ ارسال را بزن.");
+            el.input.focus();
+        } catch (_) { notify("انتخاب مخاطب لغو شد یا در دسترس نیست."); }
+    }
 
-        el.status.textContent = "";
-        attached = { file, kind, previewUrl: URL.createObjectURL(file) };
+    el.picker.querySelectorAll("[data-pick]").forEach(button => {
+        button.addEventListener("click", () => {
+            const type = button.dataset.pick;
+            if (type === "location") { shareLocationInMessage(); return; }
+            if (type === "contact") { shareContactInMessage(); return; }
+            el.file.multiple = true;
+            el.file.accept = type === "media" ? "image/*,video/*"
+                : type === "audio" ? "audio/*" : "*/*";
+            setPickerHint(type === "media"
+                ? "عکس‌ها و ویدیوهای موردنظرت را در انتخابگر گوشی علامت بزن؛ سپس به پیام اضافه می‌شوند."
+                : type === "audio" ? "آهنگ‌ها یا فایل‌های صوتی موردنظرت را انتخاب کن."
+                : "فایل‌ها و سندهای موردنظرت را انتخاب کن.");
+            el.file.click();
+        });
+    });
 
-        el.attachment.replaceChildren();
-
-        if (kind === "image") {
-            const img = document.createElement("img");
-            img.src = attached.previewUrl;
-            el.attachment.appendChild(img);
-        } else {
-            const icon = document.createElement("div");
-            icon.className = "chat-attachment-icon";
-            icon.textContent = "🎬";
-            el.attachment.appendChild(icon);
+    el.file.addEventListener("change", () => {
+        const selected = Array.from(el.file.files || []);
+        el.file.value = "";
+        if (!selected.length) return;
+        const remaining = Math.max(0, 5 - attached.length);
+        if (selected.length > remaining) notify("در هر پیام حداکثر ۵ محتوا می‌توان فرستاد؛ فقط به تعداد ظرفیت افزوده شد.");
+        selected.slice(0, remaining).forEach(file => {
+            const kind = file.type.startsWith("image/") ? "image"
+                : file.type.startsWith("video/") ? "video"
+                : file.type.startsWith("audio/") ? "audio" : "file";
+            if (kind === "video" && file.size > MAX_VIDEO) { notify("حجم هر ویدیو حداکثر ۲۵ مگابایت باشد."); return; }
+            if (kind === "image" && file.size > MAX_IMAGE) { notify("حجم هر عکس حداکثر ۱۵ مگابایت باشد."); return; }
+            attached.push({ file, kind, previewUrl: kind === "image" ? URL.createObjectURL(file) : "" });
+        });
+        renderAttachmentPreview();
+        if (el.pickerPreview) {
+            el.pickerPreview.replaceChildren();
+            attached.filter(item => item.kind === "image" && item.previewUrl).forEach(item => {
+                const thumb = document.createElement("img");
+                thumb.src = item.previewUrl;
+                thumb.alt = "پیش‌نمایش عکس انتخاب‌شده";
+                el.pickerPreview.appendChild(thumb);
+            });
+            el.pickerPreview.hidden = !el.pickerPreview.childElementCount;
         }
-
-        const name = document.createElement("span");
-        name.textContent = file.name + " — " + megabytes(file.size);
-        el.attachment.appendChild(name);
-
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.textContent = "✕";
-        remove.setAttribute("aria-label", "حذف پیوست");
-        remove.addEventListener("click", clearAttachmentUi);
-        el.attachment.appendChild(remove);
-
-        el.attachment.hidden = false;
+        setPickerHint(attached.length + " مورد برای ارسال آماده است. با دکمهٔ ارسال پیام، همهٔ موارد یکجا فرستاده می‌شوند.");
+        closePicker();
         el.input.focus();
     });
 
@@ -5018,13 +5035,6 @@ const Notifier = (() => {
     }
 
     el.input.addEventListener("input", autosize);
-
-    el.input.addEventListener("keydown", event => {
-        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-            event.preventDefault();
-            el.form.requestSubmit();
-        }
-    });
 
     async function submitEdit() {
         const text = el.input.value.trim();
@@ -5059,56 +5069,39 @@ const Notifier = (() => {
         if (editingId) { await submitEdit(); return; }
 
         const text = el.input.value.trim();
-        const attachment = attached;
-        if (!text && !attachment) return;
+        const attachments = attached.slice(0, 5);
+        if (!text && !attachments.length) return;
 
         const reply = replyTo;
         const tempId = "tmp-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+        const pendingFiles = attachments.map(item => ({
+            k: item.kind, s: item.file.size, n: item.file.name, localUrl: item.previewUrl
+        }));
 
-        // پیام همان لحظه نمایش داده می‌شود؛ ارسال واقعی در پس‌زمینه انجام می‌شود
         currentRows.push({
-            $id: tempId,
-            $createdAt: new Date().toISOString(),
-            owner_id: account.$id,
-            display_name: account.name,
-            content: text,
-            pending: true,
-            pendingKind: attachment ? attachment.kind : "",
-            pendingReply: reply,
-            localUrl: attachment ? attachment.previewUrl : ""
+            $id: tempId, $createdAt: new Date().toISOString(),
+            owner_id: account.$id, display_name: account.name,
+            content: text, pending: true, pendingFiles, pendingReply: reply
         });
 
         el.input.value = "";
         autosize();
         clearContext();
-        attached = null;
-        el.attachment.hidden = true;
-        el.attachment.replaceChildren();
-        el.file.value = "";
+        clearAttachmentUi();
         render(true);
         el.input.focus();
 
         try {
-            let fileId = "";
-
-            let posterId = "";
-            let duration = 0;
-
-            if (attachment) {
-                if (attachment.kind === "video") {
-                    // عکس روی جلد و مدت ویدیو (برای پخش‌کنندهٔ زیبا)
-                    const meta = await videoMeta(attachment.file);
-                    duration = meta.duration;
-                    if (meta.poster) { try { posterId = await uploadToBucket(meta.poster); } catch (_) {} }
-                }
-                const file = attachment.kind === "image"
-                    ? await compressImage(attachment.file)
-                    : attachment.file;
-                fileId = await uploadToBucket(file);
+            const uploadedFiles = [];
+            for (const item of attachments) {
+                const uploadFile = item.kind === "image" ? await compressImage(item.file) : item.file;
+                const fileId = await uploadToBucket(uploadFile);
+                uploadedFiles.push({
+                    fileId, kind: item.kind, size: item.file.size,
+                    name: item.file.name, mime: item.file.type || ""
+                });
             }
-
-            const payload = { action: "sendMessage", text, fileId };
-            if (posterId) { payload.posterId = posterId; payload.dur = duration; }
+            const payload = { action: "sendMessage", text, files: uploadedFiles };
             if (reply) payload.reply = { id: reply.i };
             if (otherId) payload.to = otherId; else payload.groupId = channelId;
 
@@ -5123,13 +5116,8 @@ const Notifier = (() => {
                     renderedIds.add(data.id);
                     temp.$id = data.id;
                     temp.pending = false;
-                    temp.content = buildContent({
-                        text, fileId,
-                        kind: attachment ? attachment.kind : "",
-                        size: attachment ? attachment.file.size : 0,
-                        reply, edited: false
-                    });
-                    delete temp.pendingKind;
+                    temp.content = buildContent({ text, files: uploadedFiles, reply, edited: false });
+                    delete temp.pendingFiles;
                     delete temp.pendingReply;
                 }
             }
@@ -5225,19 +5213,6 @@ const Notifier = (() => {
         }
     });
 })();
-</script>
-
-
-<script>
-/* Prefix user-initiated media downloads with the requested project name. */
-document.addEventListener("click", function (event) {
-  const link = event.target && event.target.closest ? event.target.closest("a[download]") : null;
-  if (!link) return;
-  const current = (link.getAttribute("download") || "file").trim();
-  if (!current.toLowerCase().startsWith("fani-massages-")) {
-    link.setAttribute("download", "fani-massages-" + current.replace(/^fani-massages-/, ""));
-  }
-}, true);
 </script>
 
 </body>
