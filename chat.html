@@ -2453,6 +2453,13 @@ function openImageViewer(url, baseName, fileId) {
 /* ---------- پروفایل‌ها ---------- */
 
 const profileCache = new Map(); // userId -> { name, bio, avatar } یا {}
+function makeProBadge() {
+    const badge = document.createElement("span");
+    badge.className = "chat-pro-badge";
+    badge.textContent = "PRO";
+    badge.setAttribute("aria-label", "کاربر دارای اشتراک Pro");
+    return badge;
+}
 
 async function loadProfiles(ids) {
     const missing = [...new Set(ids)].filter(id => id && !profileCache.has(id));
@@ -2842,6 +2849,8 @@ async function openProfileCard(userId, nameHint, options) {
     big.dataset.user = userId;
 
     const nameEl = ui("h2", "", nameHint || "کاربر");
+    const profileDataForBadge = profileCache.get(userId);
+    if (profileDataForBadge && profileDataForBadge.isPro) nameEl.appendChild(makeProBadge());
     const idEl = ui("p", "pc-id"); idEl.hidden = true;
     const phoneEl = ui("p", "pc-phone"); phoneEl.hidden = true;
     const bioEl = ui("p", "pc-bio", "در حال بارگذاری...");
@@ -2929,6 +2938,7 @@ async function openProfileCard(userId, nameHint, options) {
             const av = createAvatar(member.id, member.name);
             const info = ui("div", "pc-member-info");
             info.appendChild(ui("b", "", member.name || "عضو"));
+            if (member.isPro) info.appendChild(makeProBadge());
             if (member.un) info.appendChild(ui("small", "", "@" + member.un));
             row.append(av, info);
 
@@ -4165,6 +4175,8 @@ const Notifier = (() => {
             canSend = true;
 
             el.title.textContent = contact.name || "کاربر";
+            const contactProfile = profileCache.get(otherId);
+            if (contactProfile && contactProfile.isPro) el.title.appendChild(makeProBadge());
             el.description.textContent = "گفت‌وگوی خصوصی؛ فقط شما دو نفر می‌بینید";
             document.title = (contact.name || "پیام شخصی") + " | حلقات صالحین";
 
@@ -4430,9 +4442,14 @@ const Notifier = (() => {
                             img.addEventListener("click", () => openImageViewer(url, "photo-" + Date.now(), id));
                             card.replaceChildren(img);
                         } else {
-                            const video = document.createElement("video");
-                            video.src = url; video.controls = true; video.playsInline = true;
-                            card.replaceChildren(video);
+                            const player = createVideoPlayer({
+                                fileId: id,
+                                localUrl: url,
+                                size: Number(file.s || file.size || 0),
+                                duration: Number(file.d || file.duration || 0),
+                                posterId: file.posterId || ""
+                            });
+                            card.replaceChildren(player);
                         }
                     } catch (_) { holder.textContent = "محتوا بارگذاری نشد"; }
                 });
