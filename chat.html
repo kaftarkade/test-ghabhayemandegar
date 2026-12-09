@@ -427,6 +427,78 @@ button {
         padding: 7px;
     }
 }
+
+/* پلیر ویدیوی بازطراحی‌شده */
+.vp {
+    position: relative; width: min(100%, 360px); border-radius: 18px; overflow: hidden;
+    background: #080b10; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.22);
+    border: 1px solid rgba(255,255,255,.09);
+}
+.vp-stage { position: relative; width: 100%; aspect-ratio: 16 / 10; cursor: pointer; overflow: hidden; background: radial-gradient(circle at 50% 40%, #263344, #090d14 72%); }
+.vp-poster { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.vp-stage::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.42)); pointer-events:none; }
+.vp-big {
+    position:absolute; z-index:2; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:68px; height:68px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.45);
+    border-radius:50%; color:#fff; background:rgba(10,16,25,.72); backdrop-filter:blur(12px);
+    cursor:pointer; box-shadow:0 8px 30px rgba(0,0,0,.35); transition:transform .2s,background .2s;
+}
+.vp-big:active { transform:translate(-50%,-50%) scale(.93); }
+.vp-big.loading::after { content:""; width:25px; height:25px; border-radius:50%; border:3px solid rgba(255,255,255,.3); border-top-color:#fff; animation:vp-spin .8s linear infinite; }
+.vp-badge { position:absolute; z-index:2; bottom:12px; inset-inline-start:12px; padding:5px 10px; border-radius:999px; background:rgba(0,0,0,.62); color:#fff; font-size:11px; font-weight:700; backdrop-filter:blur(8px); }
+.vp.playing { width:min(100%, 420px); }
+.vp-video { display:block; width:100%; max-height:420px; aspect-ratio:16/10; object-fit:contain; background:#000; }
+.vp-controls { position:absolute; z-index:3; left:0; right:0; bottom:0; padding:34px 12px 10px; color:#fff; direction:ltr; background:linear-gradient(0deg,rgba(0,0,0,.94),rgba(0,0,0,.58) 72%,transparent); }
+.vp-tools { display:flex; align-items:center; gap:7px; min-height:34px; }
+.vp-ctl { display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px; padding:0; border:0; border-radius:9px; color:#fff; background:transparent; cursor:pointer; }
+.vp-ctl:active { background:rgba(255,255,255,.18); }
+.vp-ctl svg { display:block; }
+.vp-seek-row { display:flex; flex-direction:column; gap:3px; margin-bottom:7px; }
+.vp-seek { width:100%; height:4px; margin:0; accent-color:#fff; cursor:pointer; }
+.vp-time-row { display:flex; justify-content:space-between; color:rgba(255,255,255,.88); }
+.vp-time { font-size:10px; font-weight:700; font-variant-numeric:tabular-nums; }
+.vp-volume { width:54px; min-width:38px; height:4px; accent-color:#fff; cursor:pointer; }
+.vp-speed-wrap { display:flex; align-items:center; }
+.vp-speed { max-width:52px; height:27px; border:1px solid rgba(255,255,255,.2); border-radius:7px; padding:0 3px; color:#fff; background:rgba(255,255,255,.1); font:700 11px inherit; outline:none; }
+.vp-speed option { color:#111; background:#fff; }
+.vp-spinner { position:absolute; z-index:4; top:50%; left:50%; width:36px; height:36px; margin:-18px 0 0 -18px; border-radius:50%; border:3px solid rgba(255,255,255,.25); border-top-color:#fff; animation:vp-spin .8s linear infinite; opacity:0; pointer-events:none; transition:opacity .2s; }
+.vp-spinner.on { opacity:1; }
+.vp.is-playing .vp-controls { opacity:1; }
+.vp:fullscreen { width:100%; height:100%; max-height:none; border-radius:0; display:flex; flex-direction:column; justify-content:center; background:#000; }
+.vp:fullscreen .vp-video { width:100%; height:100%; max-height:100vh; aspect-ratio:auto; object-fit:contain; }
+.vp:fullscreen .vp-controls { bottom:0; }
+@media (max-width:420px) {
+    .vp, .vp.playing { width:min(100%, 340px); }
+    .vp-tools { gap:4px; }
+    .vp-volume { width:40px; }
+    .vp-ctl { flex-basis:28px; width:28px; }
+}
+
+
+.chat-pro-badge{display:inline-flex;vertical-align:middle;align-items:center;margin-inline-start:5px;padding:1px 6px;border-radius:999px;background:linear-gradient(120deg,#7655e8,#d34aa9);color:#fff;font-size:9px;font-weight:900;line-height:1.7;letter-spacing:.5px}
+
+
+.video-compose-backdrop{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:14px}
+.video-compose-card{width:min(100%,620px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#17221b);border:1px solid var(--border,#ddd);border-radius:20px;padding:15px;box-shadow:0 24px 80px #0008;direction:rtl}
+.video-compose-card h3{margin:0 0 8px;font-size:18px}
+.video-compose-card video{display:block;width:100%;max-height:48vh;object-fit:contain;background:#050505;border-radius:12px}
+.video-compose-meta{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;font-size:12px;color:var(--muted)}
+.video-compose-warning{padding:10px 12px;border:1px solid #e3a12b;background:#fff4d7;color:#7a4b00;border-radius:12px;font-size:13px;line-height:1.8;margin:10px 0}
+.video-compose-actions,.video-compose-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.video-compose-card button,.video-compose-card select{font:inherit}
+.video-compose-btn{border:1px solid var(--border);border-radius:11px;padding:9px 12px;background:var(--green-light);color:var(--text);cursor:pointer}
+.video-compose-btn.primary{background:var(--green);color:white;border-color:transparent}
+.video-compose-btn:disabled{opacity:.5;cursor:wait}
+.video-compose-btn.active{outline:2px solid var(--green)}
+.video-compose-canvas-wrap{position:relative;margin-top:8px;background:#000;border-radius:12px;overflow:hidden}
+.video-compose-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;max-height:none;touch-action:none;pointer-events:none;background:transparent}
+.video-compose-canvas.drawing{pointer-events:auto}
+.video-compose-canvas-wrap video{display:block;width:100%;max-height:40vh;object-fit:contain;border-radius:12px}
+
+.video-compose-help{font-size:11px;color:var(--muted);line-height:1.8;margin:6px 0}
+.video-compose-progress{height:6px;background:var(--border);border-radius:99px;overflow:hidden;margin-top:10px}
+.video-compose-progress>i{display:block;height:100%;width:0;background:var(--green);transition:width .15s}
+
 </style>
     <style>
 @font-face {
@@ -2403,9 +2475,13 @@ async function loadProfiles(ids) {
                     name: row.display_name || "",
                     bio: content.bio || "",
                     avatar: content.avatar || "",
+                    entityKind: content.entityKind || "group",
+                    verified: row.$id === "chan-ann" || content.verified === true,
                     un: content.un || "",
                     ph: content.hp ? "" : (content.ph || ""),
-                    hp: !!content.hp
+                    hp: !!content.hp,
+                    isPro: content.proExpiresAt === "forever" ||
+                        (!!content.proExpiresAt && new Date(content.proExpiresAt).getTime() > Date.now())
                 });
                 found.add(row.$id);
             });
@@ -2573,18 +2649,27 @@ function createVideoPlayer(info) {
     const box = ui("div", "vp");
     const stage = ui("div", "vp-stage");
     const poster = ui("div", "vp-poster");
-    const big = ui("button", "vp-big", "▶");
+    const big = ui("button", "vp-big");
     big.type = "button";
     big.setAttribute("aria-label", "پخش ویدیو");
+    big.innerHTML = vpIcon("play", 30);
     const badge = ui("span", "vp-badge");
 
     const mb = info.size ? (info.size / 1048576).toLocaleString("fa-IR", { maximumFractionDigits: 1 }) + " مگابایت" : "";
     badge.textContent = [info.duration ? fmtTime(info.duration) : "", mb].filter(Boolean).join("  •  ");
 
     if (info.posterId) fileBlobUrl(info.posterId).then(u => { poster.style.backgroundImage = 'url("' + u + '")'; }).catch(() => {});
-
     stage.append(poster, big, badge);
     box.appendChild(stage);
+
+    function makeControl(name, label, icon, cls) {
+        const b = ui("button", cls || "vp-ctl");
+        b.type = "button";
+        b.setAttribute("aria-label", label);
+        b.title = label;
+        b.innerHTML = vpIcon(icon, 18);
+        return b;
+    }
 
     function mount(url) {
         box.replaceChildren();
@@ -2596,26 +2681,70 @@ function createVideoPlayer(info) {
         video.playsInline = true;
         video.preload = "auto";
         video.setAttribute("playsinline", "");
+        video.setAttribute("aria-label", "پخش ویدیو");
 
-        const bar = ui("div", "vp-bar");
-        const pp = ui("button", "vp-ctl", "⏸"); pp.type = "button";
+        const overlay = ui("div", "vp-controls");
+        const seekRow = ui("div", "vp-seek-row");
+        const seek = ui("input", "vp-seek");
+        seek.type = "range"; seek.min = 0; seek.max = 1000; seek.value = 0;
+        seek.setAttribute("aria-label", "موقعیت پخش");
+        const timeRow = ui("div", "vp-time-row");
         const cur = ui("span", "vp-time", fmtTime(0));
-        const seek = ui("input", "vp-seek"); seek.type = "range"; seek.min = 0; seek.max = 1000; seek.value = 0;
         const dur = ui("span", "vp-time", fmtTime(info.duration || 0));
-        const mute = ui("button", "vp-ctl", "🔊"); mute.type = "button";
-        const full = ui("button", "vp-ctl", "⛶"); full.type = "button";
-        const dl = ui("button", "vp-ctl", "⬇"); dl.type = "button";
-        bar.append(pp, cur, seek, dur, mute, full);
-        if (info.fileId) bar.appendChild(dl);
+        timeRow.append(cur, dur);
+        seekRow.append(seek, timeRow);
+
+        const tools = ui("div", "vp-tools");
+        const pp = makeControl("play-pause", "پخش", "play");
+        const back = makeControl("skip-back", "۱۰ ثانیه عقب", "back");
+        const forward = makeControl("skip-forward", "۱۰ ثانیه جلو", "forward");
+        const mute = makeControl("mute", "بی‌صدا", "volume");
+        const volume = ui("input", "vp-volume");
+        volume.type = "range"; volume.min = 0; volume.max = 1; volume.step = 0.05; volume.value = 1;
+        volume.setAttribute("aria-label", "بلندی صدا");
+        const speedWrap = ui("label", "vp-speed-wrap");
+        const speed = ui("select", "vp-speed");
+        [0.5, 0.75, 1, 1.25, 1.5, 2].forEach(rate => {
+            const option = document.createElement("option");
+            option.value = String(rate);
+            option.textContent = rate === 1 ? "۱×" : String(rate).replace(".", "٫") + "×";
+            if (rate === 1) option.selected = true;
+            speed.appendChild(option);
+        });
+        speed.setAttribute("aria-label", "سرعت پخش");
+        speedWrap.appendChild(speed);
+        const full = makeControl("fullscreen", "تمام‌صفحه", "fullscreen");
+        const dl = info.fileId ? makeControl("download", "دانلود ویدیو", "download") : null;
+
+        tools.append(pp, back, forward, mute, volume, speedWrap, full);
+        if (dl) tools.appendChild(dl);
+        overlay.append(seekRow, tools);
 
         const spinner = ui("div", "vp-spinner");
-        box.append(video, spinner, bar);
+        box.append(video, spinner, overlay);
 
-        const toggle = () => { if (video.paused) video.play().catch(() => {}); else video.pause(); };
+        const updatePlayIcon = () => {
+            const playing = !video.paused && !video.ended;
+            pp.innerHTML = vpIcon(playing ? "pause" : "play", 18);
+            pp.setAttribute("aria-label", playing ? "توقف موقت" : "پخش");
+            box.classList.toggle("is-playing", playing);
+        };
+        const updateVolumeIcon = () => {
+            const silent = video.muted || video.volume === 0;
+            mute.innerHTML = vpIcon(silent ? "mute" : "volume", 18);
+            mute.setAttribute("aria-label", silent ? "فعال‌کردن صدا" : "بی‌صدا");
+            volume.value = String(video.muted ? 0 : video.volume);
+        };
+        const toggle = () => {
+            if (video.paused || video.ended) video.play().catch(() => {});
+            else video.pause();
+        };
+
         video.addEventListener("click", toggle);
         pp.addEventListener("click", toggle);
-        video.addEventListener("play", () => { pp.textContent = "⏸"; box.classList.add("is-playing"); });
-        video.addEventListener("pause", () => { pp.textContent = "▶"; box.classList.remove("is-playing"); });
+        video.addEventListener("play", updatePlayIcon);
+        video.addEventListener("pause", updatePlayIcon);
+        video.addEventListener("ended", updatePlayIcon);
         video.addEventListener("waiting", () => spinner.classList.add("on"));
         video.addEventListener("playing", () => spinner.classList.remove("on"));
         video.addEventListener("canplay", () => spinner.classList.remove("on"));
@@ -2625,15 +2754,25 @@ function createVideoPlayer(info) {
             cur.textContent = fmtTime(video.currentTime);
             if (!seek._drag) seek.value = Math.round((video.currentTime / video.duration) * 1000);
         });
-        video.addEventListener("ended", () => { pp.textContent = "↺"; box.classList.remove("is-playing"); });
         video.addEventListener("error", () => { spinner.classList.remove("on"); appToast("ویدیو پخش نشد؛ دوباره امتحان کن."); });
 
         seek.addEventListener("input", () => {
             seek._drag = true;
-            if (video.duration) video.currentTime = (seek.value / 1000) * video.duration;
+            if (video.duration) {
+                video.currentTime = (seek.value / 1000) * video.duration;
+                cur.textContent = fmtTime(video.currentTime);
+            }
         });
         seek.addEventListener("change", () => { seek._drag = false; });
-        mute.addEventListener("click", () => { video.muted = !video.muted; mute.textContent = video.muted ? "🔇" : "🔊"; });
+        back.addEventListener("click", () => { video.currentTime = Math.max(0, video.currentTime - 10); });
+        forward.addEventListener("click", () => { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); });
+        mute.addEventListener("click", () => { video.muted = !video.muted; updateVolumeIcon(); });
+        volume.addEventListener("input", () => {
+            video.volume = Number(volume.value);
+            video.muted = video.volume === 0;
+            updateVolumeIcon();
+        });
+        speed.addEventListener("change", () => { video.playbackRate = Number(speed.value); });
         full.addEventListener("click", () => {
             const target = box.requestFullscreen ? box : (box.webkitRequestFullscreen ? box : null);
             if (document.fullscreenElement || document.webkitFullscreenElement) {
@@ -2644,8 +2783,9 @@ function createVideoPlayer(info) {
                 video.webkitEnterFullscreen();
             }
         });
-        dl.addEventListener("click", () => downloadFile(info.fileId, "video-" + Date.now()).catch(() => appToast("دانلود ناموفق بود.")));
-
+        if (dl) dl.addEventListener("click", () => downloadFile(info.fileId, "video-" + Date.now()).catch(() => appToast("دانلود ناموفق بود.")));
+        updatePlayIcon();
+        updateVolumeIcon();
         video.play().catch(() => {});
     }
 
@@ -2653,20 +2793,35 @@ function createVideoPlayer(info) {
         if (big.disabled) return;
         big.disabled = true;
         big.classList.add("loading");
-        big.textContent = "";
+        big.innerHTML = "";
         try {
             const url = info.localUrl || await fileLinkUrl(info.fileId, "view");
             mount(url);
         } catch (error) {
             big.disabled = false;
             big.classList.remove("loading");
-            big.textContent = "↻";
+            big.innerHTML = vpIcon("refresh", 24);
             badge.textContent = "دریافت ناموفق بود؛ دوباره بزن";
         }
     }
 
     stage.addEventListener("click", start);
     return box;
+}
+
+function vpIcon(name, size) {
+    const paths = {
+        play: '<path d="m8 5 12 7-12 7z" fill="currentColor" stroke="none"/>',
+        pause: '<path d="M8 5h3v14H8zM15 5h3v14h-3z" fill="currentColor" stroke="none"/>',
+        back: '<path d="M4 8V4m0 4h4M4.5 8A8 8 0 1 1 4 14"/><path d="M12 7v5l3 2"/>',
+        forward: '<path d="M20 8V4m0 4h-4m3.5 0A8 8 0 1 0 20 14"/><path d="M12 7v5l3 2"/>',
+        volume: '<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/>',
+        mute: '<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="m17 9 5 6m0-6-5 6"/>',
+        fullscreen: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',
+        download: '<path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 20h16"/>',
+        refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/>'
+    };
+    return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || "") + '</svg>';
 }
 
 /* ---------- پنجرهٔ پروفایل (کاربر، کانال، گروه) ---------- */
@@ -3963,6 +4118,7 @@ const Notifier = (() => {
             canSend = isChannelEntity ? !!(entityInfo && entityInfo.owner === account.$id) : allowed;
 
             el.title.textContent = team.name;
+            el.icon.textContent = isChannelEntity ? "📢" : "👥";
             el.description.textContent = isChannelEntity
                 ? "کانال اختصاصی · انتشار محتوا فقط توسط سازنده"
                 : "گروه گفت‌وگوی اعضا";
@@ -4073,11 +4229,12 @@ const Notifier = (() => {
     const canEditChannel = !!channelProfileId &&
         (isAdmin || (channelId === "announcements" ? isManager : managerRing === channelId));
     const channelTitle = el.title.textContent;
-    if (type === "announcements") {
+    const showOfficialMark = type === "announcements" || (!!groupId && !!entityInfo && entityInfo.verified === true);
+    if (showOfficialMark) {
         const officialMark = document.createElement("span");
         officialMark.className = "official-verified";
         officialMark.setAttribute("role", "img");
-        officialMark.setAttribute("aria-label", "کانال رسمی تأییدشده");
+        officialMark.setAttribute("aria-label", "نشان رسمی تأییدشده");
         officialMark.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#2598ff" d="M12 1.8l2.35 1.55 2.82-.08 1.23 2.54 2.54 1.23-.08 2.82L22.4 12l-1.54 2.35.08 2.82-2.54 1.23-1.23 2.54-2.82-.08L12 22.4l-2.35-1.54-2.82.08-1.23-2.54-2.54-1.23.08-2.82L1.6 12l1.54-2.35-.08-2.82L5.6 5.6l1.23-2.54 2.82.08z"/><path d="M7.2 12.2l3.05 3.05 6.6-6.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         el.title.insertAdjacentElement("afterend", officialMark);
     }
@@ -4146,7 +4303,7 @@ const Notifier = (() => {
             link.addEventListener("click", async event => {
                 event.stopPropagation();
                 const user = await resolveMention(username);
-                if (!user) { notify("کاربری با آیدی «@" + username + "» پیدا نشد."); return; }
+                if (!user) { notify("گروه، کانال یا کاربری با آیدی «@" + username + "» پیدا نشد."); return; }
                 if (user.isEntity) {
                     location.href = "chat.html?type=" + (user.entityKind === "channel" ? "channel" : "group") + "&id=" + encodeURIComponent(user.id);
                     return;
@@ -4383,6 +4540,14 @@ const Notifier = (() => {
                 const sender = document.createElement("span");
                 sender.className = "chat-sender";
                 sender.textContent = row.display_name || "عضو";
+                const senderProfile = profileCache.get(row.owner_id);
+                if (senderProfile && senderProfile.isPro) {
+                    const proTag = document.createElement("span");
+                    proTag.className = "chat-pro-badge";
+                    proTag.textContent = "PRO";
+                    proTag.setAttribute("aria-label", "کاربر Pro");
+                    sender.appendChild(proTag);
+                }
                 const gr = groupRoles[row.owner_id];
                 if (gr) {
                     const tag = document.createElement("span");
@@ -4968,6 +5133,133 @@ const Notifier = (() => {
         }
     });
 
+    /* ---------- پنل آماده‌سازی و ویرایش ویدیو پیش از ارسال ---------- */
+    function openVideoComposer(initialFile) {
+        return new Promise(resolve => {
+            let sourceFile = initialFile, sourceUrl = URL.createObjectURL(initialFile);
+            let outputFile = null, outputUrl = "", drawing = false, strokes = [], activeStroke = null;
+            let cropMode = "original", finished = false;
+            const backdrop = document.createElement("div"); backdrop.className = "video-compose-backdrop";
+            const card = document.createElement("section"); card.className = "video-compose-card";
+            const title = document.createElement("h3"); title.textContent = "آماده‌سازی ویدیو";
+            const video = document.createElement("video"); video.src = sourceUrl; video.controls = true; video.playsInline = true; video.preload = "metadata";
+            const meta = document.createElement("div"); meta.className = "video-compose-meta";
+            const warning = document.createElement("div"); warning.className = "video-compose-warning";
+            const tools = document.createElement("div"); tools.className = "video-compose-tools";
+            const canvasWrap = document.createElement("div"); canvasWrap.className = "video-compose-canvas-wrap";
+            const canvas = document.createElement("canvas"); canvas.className = "video-compose-canvas";
+            const help = document.createElement("p"); help.className = "video-compose-help";
+            help.textContent = "برای نقاشی، ابزار رسم را روشن کن و روی پیش‌نمایش بکش. نسبت تصویر و نقاشی هنگام ساخت خروجی روی ویدیو اعمال می‌شوند.";
+            const progress = document.createElement("div"); progress.className = "video-compose-progress";
+            const progressBar = document.createElement("i"); progress.appendChild(progressBar);
+            const actions = document.createElement("div"); actions.className = "video-compose-actions";
+            const cancel = document.createElement("button"); cancel.className = "video-compose-btn"; cancel.textContent = "لغو";
+            const replace = document.createElement("button"); replace.className = "video-compose-btn"; replace.textContent = "جایگزینی ویدیو";
+            const edit = document.createElement("button"); edit.className = "video-compose-btn"; edit.textContent = "ساخت خروجی ویرایش‌شده";
+            const keep = document.createElement("button"); keep.className = "video-compose-btn primary"; keep.textContent = "استفاده از ویدیو و افزودن";
+            const crop = document.createElement("select"); crop.className = "video-compose-btn";
+            [["original","بدون برش"],["16:9","برش ۱۶:۹"],["1:1","برش مربعی"],["9:16","برش عمودی"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;crop.appendChild(o);});
+            const draw = document.createElement("button"); draw.className = "video-compose-btn"; draw.textContent = "نقاشی";
+            const clear = document.createElement("button"); clear.className = "video-compose-btn"; clear.textContent = "پاک‌کردن نقاشی";
+            const quality = document.createElement("select"); quality.className = "video-compose-btn";
+            [["1600000","کیفیت بهتر"],["900000","حجم کمتر"],["550000","کمترین حجم"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;quality.appendChild(o);});
+            tools.append(crop,draw,clear,quality);
+            actions.append(cancel,replace,edit,keep);
+            card.append(title,meta,warning,tools,canvasWrap,help,progress,actions);
+            canvasWrap.append(video,canvas); backdrop.appendChild(card); document.body.appendChild(backdrop);
+            canvas.width=960; canvas.height=540;
+            const ctx=canvas.getContext("2d");
+            const bytesText=n=>(n/1048576).toLocaleString("fa-IR",{maximumFractionDigits:1})+" مگابایت";
+            const updateMeta=()=>{
+                meta.textContent="حجم فعلی: "+bytesText(sourceFile.size)+" · "+(sourceFile.type||"ویدیو");
+                const over=sourceFile.size>20*1024*1024;
+                warning.hidden=!over;
+                warning.textContent=over?"حجم این ویدیو بیشتر از ۲۰ مگابایت است. بهتر است قبل از ارسال آن را فشرده کنی؛ سقف ارسال حساب عادی نیز باید رعایت شود.":"حجم ویدیو کمتر از ۲۰ مگابایت است. در صورت نیاز می‌توانی آن را فشرده یا ویرایش کنی.";
+            };
+            const cleanup=()=>{
+                if(sourceUrl)URL.revokeObjectURL(sourceUrl);
+                if(outputUrl)URL.revokeObjectURL(outputUrl);
+                backdrop.remove();
+            };
+            const done=file=>{if(finished)return;finished=true;cleanup();resolve(file||null);};
+            const paintOverlay=()=>{
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                strokes.forEach(st=>{if(!st.length)return;ctx.beginPath();ctx.moveTo(st[0].x,st[0].y);st.slice(1).forEach(pt=>ctx.lineTo(pt.x,pt.y));ctx.strokeStyle="#ff3b30";ctx.lineWidth=5;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();});
+                if(activeStroke){ctx.beginPath();ctx.moveTo(activeStroke[0].x,activeStroke[0].y);activeStroke.slice(1).forEach(pt=>ctx.lineTo(pt.x,pt.y));ctx.strokeStyle="#ff3b30";ctx.lineWidth=5;ctx.lineCap="round";ctx.stroke();}
+            };
+            const point=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*canvas.width,y:(e.clientY-r.top)/r.height*canvas.height};};
+            canvas.addEventListener("pointerdown",e=>{if(!drawing)return;activeStroke=[point(e)];canvas.setPointerCapture(e.pointerId);paintOverlay();});
+            canvas.addEventListener("pointermove",e=>{if(!drawing||!activeStroke)return;activeStroke.push(point(e));paintOverlay();});
+            const endStroke=()=>{if(activeStroke){strokes.push(activeStroke);activeStroke=null;paintOverlay();}};
+            canvas.addEventListener("pointerup",endStroke);canvas.addEventListener("pointercancel",endStroke);
+            draw.addEventListener("click",()=>{drawing=!drawing;draw.classList.toggle("active",drawing);canvas.classList.toggle("drawing",drawing);draw.textContent=drawing?"پایان نقاشی":"نقاشی";});
+            clear.addEventListener("click",()=>{strokes=[];activeStroke=null;paintOverlay();});
+            crop.addEventListener("change",()=>{cropMode=crop.value;});
+            video.addEventListener("loadedmetadata",()=>{canvas.width=video.videoWidth||960;canvas.height=video.videoHeight||540;canvasWrap.style.aspectRatio=(canvas.width+"/"+canvas.height);paintOverlay();});
+            const replaceInput=document.createElement("input");replaceInput.type="file";replaceInput.accept="video/*";replaceInput.hidden=true;
+            replace.addEventListener("click",()=>replaceInput.click());
+            replaceInput.addEventListener("change",()=>{
+                const f=replaceInput.files&&replaceInput.files[0];if(!f)return;
+                if(!f.type.startsWith("video/")){notify("فایل انتخاب‌شده ویدیو نیست.");return;}
+                if(sourceUrl)URL.revokeObjectURL(sourceUrl);
+                sourceFile=f;sourceUrl=URL.createObjectURL(f);video.src=sourceUrl;video.load();
+                outputFile=null;updateMeta();progressBar.style.width="0%";
+            });
+            const exportEdited=async()=>{
+                if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){notify("ویرایش و فشرده‌سازی ویدیو در این مرورگر پشتیبانی نمی‌شود.");return;}
+                edit.disabled=true;keep.disabled=true;replace.disabled=true;progressBar.style.width="0%";
+                try{
+                    const v=document.createElement("video");v.src=sourceUrl;v.muted=true;v.playsInline=true;v.preload="auto";
+                    await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error("خواندن ویدیو ناموفق بود."));});
+                    const ratio=cropMode==="1:1"?1:cropMode==="9:16"?9/16:cropMode==="16:9"?16/9:(v.videoWidth/v.videoHeight);
+                    const w=v.videoWidth,h=v.videoHeight, sourceRatio=w/h;
+                    let sx=0,sy=0,sw=w,sh=h;
+                    if(sourceRatio>ratio){sw=h*ratio;sx=(w-sw)/2;}else{sh=w/ratio;sy=(h-sh)/2;}
+                    const outCanvas=document.createElement("canvas");
+                    const outW=cropMode==="9:16"?540:960;const outH=Math.round(outW/ratio);
+                    outCanvas.width=outW;outCanvas.height=outH;
+                    const outCtx=outCanvas.getContext("2d");
+                    const stream=outCanvas.captureStream(24);
+                    try{if(v.captureStream){v.muted=false;const audio=v.captureStream().getAudioTracks();audio.forEach(t=>stream.addTrack(t));}}catch(_){}
+                    const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
+                    const recorder=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:Number(quality.value)});
+                    const chunks=[];
+                    recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+                    const stopped=new Promise(res=>recorder.onstop=res);
+                    recorder.start(250);v.currentTime=0;
+                    await v.play();
+                    let raf=0;
+                    const drawFrame=()=>{
+                        outCtx.fillStyle="#000";outCtx.fillRect(0,0,outW,outH);
+                        outCtx.drawImage(v,sx,sy,sw,sh,0,0,outW,outH);
+                        strokes.forEach(st=>{if(st.length<1)return;outCtx.beginPath();outCtx.moveTo(st[0].x/canvas.width*outW,st[0].y/canvas.height*outH);st.slice(1).forEach(pt=>outCtx.lineTo(pt.x/canvas.width*outW,pt.y/canvas.height*outH));outCtx.strokeStyle="#ff3b30";outCtx.lineWidth=Math.max(3,outW/180);outCtx.lineCap="round";outCtx.lineJoin="round";outCtx.stroke();});
+                        progressBar.style.width=(v.duration?Math.min(100,v.currentTime/v.duration*100):0)+"%";
+                        if(!v.paused&&!v.ended)raf=requestAnimationFrame(drawFrame);
+                    };
+                    v.onended=()=>{cancelAnimationFrame(raf);recorder.stop();};
+                    drawFrame();
+                    await stopped;
+                    stream.getTracks().forEach(t=>t.stop());
+                    const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});
+                    if(!blob.size)throw new Error("خروجی ویدیو ساخته نشد.");
+                    outputFile=new File([blob],sourceFile.name.replace(/\.[^.]+$/,"")+".webm",{type:blob.type});
+                    if(outputUrl)URL.revokeObjectURL(outputUrl);
+                    outputUrl=URL.createObjectURL(outputFile);video.pause();video.src=outputUrl;video.controls=true;video.load();
+                    meta.textContent="حجم خروجی: "+bytesText(outputFile.size)+" · فایل ویرایش‌شده";
+                    warning.hidden=outputFile.size<=20*1024*1024;
+                    warning.textContent=outputFile.size>20*1024*1024?"خروجی هنوز بیشتر از ۲۰ مگابایت است؛ کیفیت پایین‌تری انتخاب و دوباره خروجی بگیر.":"حجم خروجی به کمتر از ۲۰ مگابایت رسیده است.";
+                    keep.textContent="استفاده از خروجی و افزودن";
+                }catch(err){notify(err.message||"ساخت خروجی ویدیو ناموفق بود.");}
+                finally{edit.disabled=false;keep.disabled=false;replace.disabled=false;}
+            };
+            edit.addEventListener("click",exportEdited);
+            keep.addEventListener("click",()=>done(outputFile||sourceFile));
+            cancel.addEventListener("click",()=>done(null));
+            backdrop.addEventListener("click",e=>{if(e.target===backdrop)done(null);});
+            updateMeta();
+        });
+    }
+
     /* ---------- انتخاب محتوا از پنل داخلی ---------- */
     let attached = [];
 
@@ -4985,6 +5277,11 @@ const Notifier = (() => {
                 const img = document.createElement("img");
                 img.src = item.previewUrl; img.alt = item.file.name;
                 card.appendChild(img);
+            } else if (item.kind === "video" && item.previewUrl) {
+                const videoThumb = document.createElement("video");
+                videoThumb.src = item.previewUrl; videoThumb.muted = true; videoThumb.playsInline = true;
+                videoThumb.preload = "metadata"; videoThumb.style.cssText = "width:42px;height:42px;object-fit:cover;border-radius:9px";
+                card.appendChild(videoThumb);
             } else {
                 const icon = document.createElement("span");
                 icon.className = "chat-attachment-icon";
@@ -5032,21 +5329,26 @@ const Notifier = (() => {
         });
     });
 
-    el.file.addEventListener("change", () => {
+    el.file.addEventListener("change", async () => {
         const selected = Array.from(el.file.files || []);
         el.file.value = "";
         if (!selected.length) return;
         const remaining = Math.max(0, 5 - attached.length);
         if (selected.length > remaining) notify("در هر پیام حداکثر ۵ محتوا می‌توان فرستاد؛ فقط به تعداد ظرفیت افزوده شد.");
-        selected.slice(0, remaining).forEach(file => {
+        for (const picked of selected.slice(0, remaining)) {
+            let file = picked;
             const kind = file.type.startsWith("image/") ? "image"
                 : file.type.startsWith("video/") ? "video"
                 : file.type.startsWith("audio/") ? "audio" : "file";
-            if (kind === "video" && file.size > MAX_VIDEO) { notify("حجم هر ویدیو حداکثر ۲۵ مگابایت باشد."); return; }
-            if (kind === "image" && file.size > MAX_IMAGE) { notify("حجم هر عکس حداکثر ۱۵ مگابایت باشد."); return; }
-            attached.push({ file, kind, previewUrl: kind === "image" ? URL.createObjectURL(file) : "" });
-        });
-        renderAttachmentPreview();
+            if (kind === "video") {
+                const prepared = await openVideoComposer(file);
+                if (!prepared) continue;
+                file = prepared;
+            }
+            if (kind === "image" && file.size > MAX_IMAGE) { notify("حجم هر عکس حداکثر ۱۵ مگابایت باشد."); continue; }
+            attached.push({ file, kind, previewUrl: (kind === "image" || kind === "video") ? URL.createObjectURL(file) : "" });
+            renderAttachmentPreview();
+        }
         el.input.focus();
     });
 

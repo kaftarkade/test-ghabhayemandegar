@@ -2031,7 +2031,7 @@ async function loadProfiles(ids) {
                     bio: content.bio || "",
                     avatar: content.avatar || "",
                     entityKind: content.entityKind || "group",
-                    verified: id === "chan-ann" || content.verified === true,
+                    verified: row.$id === "chan-ann" || content.verified === true,
                     un: content.un || "",
                     ph: content.hp ? "" : (content.ph || ""),
                     hp: !!content.hp

@@ -469,6 +469,10 @@ button {
   .bottom-nav a { transition: none !important; }
 }
 
+
+.pf-pro-badge{display:inline-flex;align-items:center;justify-content:center;margin:4px auto 8px;padding:3px 10px;border-radius:999px;background:linear-gradient(120deg,#7655e8,#d34aa9);color:#fff;font-size:10px;font-weight:900;letter-spacing:1px;box-shadow:0 4px 14px #8b5cf633}
+.pf-pro-badge[hidden]{display:none}
+
 </style>
     <style>
 /* آواتار دایره‌ای */
@@ -1432,6 +1436,7 @@ html, body, button, input, textarea, select, option { font-family: var(--app-fon
         <button type="button" id="avatarBtn" class="pf-hero-avatar" aria-label="عکس پروفایل"><span id="avatarLetter">؟</span></button>
         <button type="button" id="changePhoto" class="pf-camera" aria-label="تغییر عکس">📷</button>
         <h2 id="pfName">...</h2>
+        <span id="pfProBadge" class="pf-pro-badge" hidden>PRO</span>
         <p id="pfUn" class="pf-un"></p>
         <div class="pf-chips">
             <span id="pfRing" class="pf-chip"></span>
@@ -1450,6 +1455,12 @@ html, body, button, input, textarea, select, option { font-family: var(--app-fon
 
     <section class="pf-card">
         <h3 class="pf-card-title">اطلاعات</h3>
+
+        <button type="button" class="pf-row" id="rowDisplayName">
+            <span class="pf-row-icon">Aa</span>
+            <span class="pf-row-body"><small>نام نمایشی حساب</small><b id="pfDisplayName">—</b></span>
+            <span class="pf-row-edit">✎</span>
+        </button>
 
         <button type="button" class="pf-row" id="rowBio">
             <span class="pf-row-icon">📝</span>
@@ -1957,6 +1968,8 @@ async function loadProfiles(ids) {
                     bio: content.bio || "",
                     avatar: content.avatar || "",
                     avatarGallery: Array.isArray(content.avatarGallery) ? content.avatarGallery.slice(0, 5) : (content.avatar ? [content.avatar] : []),
+                    isPro: content.proExpiresAt === "forever" ||
+                        (!!content.proExpiresAt && new Date(content.proExpiresAt).getTime() > Date.now()),
                     un: content.un || "",
                     ph: content.hp ? "" : (content.ph || ""),
                     hp: !!content.hp
@@ -3493,8 +3506,10 @@ const Notifier = (() => {
     }
 
     function render() {
-        const name = account.name || profile.name || "کاربر";
+        const name = profile.name || account.name || "کاربر";
         $("pfName").textContent = name;
+        $("pfDisplayName").textContent = name;
+        $("pfProBadge").hidden = profile.isPro !== true;
         $("pfUn").textContent = profile.un ? "@" + profile.un : "";
         $("pfUnText").textContent = profile.un ? "@" + profile.un : "ثبت نشده";
         $("pfBio").textContent = profile.bio || "ثبت نشده";
@@ -3516,6 +3531,7 @@ const Notifier = (() => {
         profile = profileCache.get(me) || {};
         // ph در کش برای خود فرد هم خالی می‌شود اگر پنهان باشد؛ شماره را از حساب می‌خوانیم
         render();
+        if (typeof renderProPhotoGallery === "function") await renderProPhotoGallery();
     }
 
     // ورودی متن (بیوگرافی، آیدی)
@@ -3567,6 +3583,31 @@ const Notifier = (() => {
 
     /* ---------- بیوگرافی و آیدی ---------- */
 
+    $("rowDisplayName").addEventListener("click", async () => {
+        const current = profile.name || account.name || "";
+        const ok = await askText({
+            title: "تغییر نام حساب",
+            maxLength: 50,
+            value: current,
+            placeholder: "نام و نام خانوادگی",
+            help: "نامی که دیگران کنار پیام‌ها و در پروفایل تو می‌بینند؛ ۲ تا ۵۰ نویسه.",
+            onSave: async value => {
+                const clean = value.replace(/\s+/g, " ").trim();
+                if (clean.length < 2 || clean.length > 50) throw new Error("نام باید بین ۲ تا ۵۰ نویسه باشد.");
+                await callServer({ action: "updateProfile", displayName: clean });
+            }
+        });
+        if (ok) {
+            await loadProfile();
+            try {
+                const fresh = await appwriteAccount.get();
+                account.name = fresh.name || profile.name;
+            } catch (_) {}
+            render();
+            appToast("نام حساب تغییر کرد.", true);
+        }
+    });
+
     $("rowBio").addEventListener("click", async () => {
         let isPro = false;
         try { const ent = await callServer({ action: "getEntitlements" }); isPro = ent.isPro === true; }
@@ -3581,13 +3622,9 @@ const Notifier = (() => {
     });
 
     $("rowUn").addEventListener("click", async () => {
-        let isPro = false;
-        try { const ent = await callServer({ action: "getEntitlements" }); isPro = ent.isPro === true; }
-        catch (_) { appToast("وضعیت اشتراک دریافت نشد؛ دوباره تلاش کن."); return; }
-        if (!isPro) { appToast("تغییر آیدی فقط برای کاربران Pro فعال است."); return; }
         const ok = await askText({
             title: "آیدی", maxLength: 20, ltr: true, value: profile.un || "", placeholder: "my_id",
-            help: "۳ تا ۲۰ حرف انگلیسی، عدد یا _ ؛ با حرف شروع شود.",
+            help: "برای همه کاربران فعال است؛ ۳ تا ۲۰ حرف انگلیسی، عدد یا _ و شروع با حرف انگلیسی.",
             onSave: async value => {
                 const un = value.replace(/^@/, "").toLowerCase();
                 if (!/^[a-z][a-z0-9_]{2,19}$/.test(un)) throw new Error("آیدی معتبر نیست.");
@@ -3726,7 +3763,8 @@ const Notifier = (() => {
         if (!isPro) return;
         items.replaceChildren();
         const gallery = Array.isArray(profile.avatarGallery) && profile.avatarGallery.length
-            ? profile.avatarGallery.slice(0, 5) : (profile.avatar ? [profile.avatar] : []);
+            ? [...new Set(profile.avatarGallery.map(String).filter(Boolean))].slice(0, 5)
+            : (profile.avatar ? [profile.avatar] : []);
         for (const fileId of gallery) {
             const wrap = document.createElement("div");
             wrap.style.cssText = "flex:0 0 94px;display:flex;flex-direction:column;gap:5px;align-items:center";
