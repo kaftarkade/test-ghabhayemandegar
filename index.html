@@ -1121,6 +1121,7 @@ button.pc-dm { width: 100%; border: none; font: inherit; cursor: pointer; }
 .cl-main { flex: 1; min-width: 0; }
 .cl-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .cl-kind { font-size: 14px; flex: 0 0 auto; }
+.chat-pro-badge{display:inline-flex;align-items:center;flex:0 0 auto;margin-inline-start:5px;padding:1px 6px;border-radius:999px;background:linear-gradient(120deg,#7655e8,#d34aa9);color:#fff;font-size:9px;font-weight:900;line-height:1.7;letter-spacing:.5px}
 .cl-title {
     margin: 0; font-size: 15px; font-weight: 800; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
@@ -2010,38 +2011,39 @@ function openImageViewer(url, baseName, fileId) {
 const profileCache = new Map(); // userId -> { name, bio, avatar } یا {}
 
 async function loadProfiles(ids) {
-    const missing = [...new Set(ids)].filter(id => id && !profileCache.has(id));
-
-    for (let i = 0; i < missing.length; i += 50) {
-        const chunk = missing.slice(i, i + 50);
-        try {
-            const result = await appwriteTablesDB.listRows({
-                databaseId: APPWRITE_DATABASE_ID,
-                tableId: APPWRITE_TABLE_ID,
-                queries: [Appwrite.Query.equal("$id", chunk), Appwrite.Query.limit(50)]
-            });
-
-            const found = new Set();
-            result.rows.forEach(row => {
-                if (row.record_type !== "profile" && row.record_type !== "group") return;
-                let content = {};
-                try { content = JSON.parse(row.content || "{}"); } catch (_) {}
-                profileCache.set(row.$id, {
-                    name: row.display_name || "",
-                    bio: content.bio || "",
-                    avatar: content.avatar || "",
-                    entityKind: content.entityKind || "group",
-                    verified: row.$id === "chan-ann" || content.verified === true,
-                    un: content.un || "",
-                    ph: content.hp ? "" : (content.ph || ""),
-                    hp: !!content.hp
+    const requested = [...new Set(ids)].filter(Boolean);
+    const missing = requested.filter(id => !profileCache.has(id) || !profileCache.get(id) || !Object.keys(profileCache.get(id)).length);
+    for (let i = 0; i < requested.length; i += 50) {
+        const chunk = requested.slice(i, i + 50);
+        const toFetch = chunk.filter(id => missing.includes(id));
+        if (toFetch.length) {
+            try {
+                const result = await appwriteTablesDB.listRows({
+                    databaseId: APPWRITE_DATABASE_ID, tableId: APPWRITE_TABLE_ID,
+                    queries: [Appwrite.Query.equal("$id", toFetch), Appwrite.Query.limit(50)]
                 });
-                found.add(row.$id);
-            });
-            chunk.forEach(id => { if (!found.has(id)) profileCache.set(id, { verified: id === "chan-ann", entityKind: id === "chan-ann" ? "channel" : "group" }); });
-        } catch (error) {
-            console.warn("loadProfiles failed", error && error.message);
+                result.rows.forEach(row => {
+                    if (row.record_type !== "profile" && row.record_type !== "group") return;
+                    let content = {}; try { content = JSON.parse(row.content || "{}"); } catch (_) {}
+                    const expires = content.proExpiresAt || null;
+                    profileCache.set(row.$id, {
+                        name: row.display_name || "", bio: content.bio || "", avatar: content.avatar || "",
+                        entityKind: content.entityKind || "group", verified: row.$id === "chan-ann" || content.verified === true,
+                        un: content.un || "", ph: content.hp ? "" : (content.ph || ""), hp: !!content.hp,
+                        isPro: expires === "forever" || (!!expires && new Date(expires).getTime() > Date.now())
+                    });
+                });
+            } catch (error) { console.warn("loadProfiles failed", error && error.message); }
         }
+        try {
+            const result = await callServer({ action: "getPublicProStatuses", ids: chunk });
+            const statuses = result.statuses || {};
+            chunk.forEach(id => {
+                const current = profileCache.get(id) || {};
+                current.isPro = statuses[id] === true;
+                profileCache.set(id, current);
+            });
+        } catch (error) { console.warn("load public Pro statuses failed", error && error.message); }
     }
 }
 
@@ -3630,6 +3632,22 @@ const Notifier = (() => {
         });
     }
 
+    function paintProBadges(root) {
+        (root || document).querySelectorAll(".cl-item[data-profile-id]").forEach(item => {
+            const profile = profileCache.get(item.dataset.profileId) || {};
+            const titleRow = item.querySelector(".cl-title-row");
+            if (!titleRow) return;
+            const old = titleRow.querySelector(".chat-pro-badge");
+            if (!profile.isPro) { if (old) old.remove(); return; }
+            if (old) return;
+            const badge = document.createElement("span");
+            badge.className = "chat-pro-badge";
+            badge.textContent = "PRO";
+            badge.setAttribute("aria-label", "کاربر دارای اشتراک Pro");
+            titleRow.appendChild(badge);
+        });
+    }
+
     function paintOfficialBadges(root) {
         (root || document).querySelectorAll(".cl-item[data-profile-id]").forEach(item => {
             const profileId = item.dataset.profileId;
@@ -3705,6 +3723,8 @@ const Notifier = (() => {
             paintAvatars(peopleBox);
             paintOfficialBadges(listBox);
             paintOfficialBadges(peopleBox);
+            paintProBadges(listBox);
+            paintProBadges(peopleBox);
         });
     }
 

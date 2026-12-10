@@ -2462,41 +2462,55 @@ function makeProBadge() {
 }
 
 async function loadProfiles(ids) {
-    const missing = [...new Set(ids)].filter(id => id && !profileCache.has(id));
+    const requested = [...new Set(ids)].filter(Boolean);
+    const missing = requested.filter(id => !profileCache.has(id) || !profileCache.get(id) || !Object.keys(profileCache.get(id)).length);
 
-    for (let i = 0; i < missing.length; i += 50) {
-        const chunk = missing.slice(i, i + 50);
-        try {
-            const result = await appwriteTablesDB.listRows({
-                databaseId: APPWRITE_DATABASE_ID,
-                tableId: APPWRITE_TABLE_ID,
-                queries: [Appwrite.Query.equal("$id", chunk), Appwrite.Query.limit(50)]
-            });
-
-            const found = new Set();
-            result.rows.forEach(row => {
-                if (row.record_type !== "profile" && row.record_type !== "group") return;
-                let content = {};
-                try { content = JSON.parse(row.content || "{}"); } catch (_) {}
-                profileCache.set(row.$id, {
-                    name: row.display_name || "",
-                    bio: content.bio || "",
-                    avatar: content.avatar || "",
-                    entityKind: content.entityKind || "group",
-                    verified: row.$id === "chan-ann" || content.verified === true,
-                    un: content.un || "",
-                    ph: content.hp ? "" : (content.ph || ""),
-                    hp: !!content.hp,
-                    isPro: content.proExpiresAt === "forever" ||
-                        (!!content.proExpiresAt && new Date(content.proExpiresAt).getTime() > Date.now())
+    for (let i = 0; i < requested.length; i += 50) {
+        const chunk = requested.slice(i, i + 50);
+        const toFetch = chunk.filter(id => missing.includes(id));
+        if (toFetch.length) {
+            try {
+                const result = await appwriteTablesDB.listRows({
+                    databaseId: APPWRITE_DATABASE_ID,
+                    tableId: APPWRITE_TABLE_ID,
+                    queries: [Appwrite.Query.equal("$id", toFetch), Appwrite.Query.limit(50)]
                 });
-                found.add(row.$id);
-            });
-            chunk.forEach(id => { if (!found.has(id)) profileCache.set(id, {}); });
-        } catch (error) {
-            console.warn("loadProfiles failed", error && error.message);
+                result.rows.forEach(row => {
+                    if (row.record_type !== "profile" && row.record_type !== "group") return;
+                    let content = {};
+                    try { content = JSON.parse(row.content || "{}"); } catch (_) {}
+                    const expires = content.proExpiresAt || null;
+                    profileCache.set(row.$id, {
+                        name: row.display_name || "", bio: content.bio || "", avatar: content.avatar || "",
+                        avatarGallery: Array.isArray(content.avatarGallery) ? [...new Set(content.avatarGallery.map(String).filter(Boolean))].slice(0, 5) : (content.avatar ? [String(content.avatar)] : []),
+                        entityKind: content.entityKind || "group", verified: row.$id === "chan-ann" || content.verified === true,
+                        un: content.un || "", ph: content.hp ? "" : (content.ph || ""), hp: !!content.hp,
+                        isPro: expires === "forever" || (!!expires && new Date(expires).getTime() > Date.now())
+                    });
+                });
+            } catch (error) { console.warn("loadProfiles failed", error && error.message); }
         }
+
+        // وضعیت Pro را از تابع سرور می‌گیریم تا وابسته به مجوز خواندن مستقیم ردیف پروفایل نباشد.
+        try {
+            const result = await callServer({ action: "getPublicProStatuses", ids: chunk });
+            const statuses = result.statuses || {};
+            chunk.forEach(id => {
+                const current = profileCache.get(id) || {};
+                current.isPro = statuses[id] === true;
+                profileCache.set(id, current);
+            });
+        } catch (error) { console.warn("load public Pro statuses failed", error && error.message); }
     }
+}
+
+function paintProBadges(root = document) {
+    root.querySelectorAll(".chat-sender[data-user-id]").forEach(sender => {
+        const profile = profileCache.get(sender.dataset.userId) || {};
+        const old = sender.querySelectorAll(".chat-pro-badge");
+        old.forEach(node => node.remove());
+        if (profile.isPro) sender.appendChild(makeProBadge());
+    });
 }
 
 // عکس یک عنصر (دایره‌ای) را از روی پروفایل می‌گذارد
@@ -2857,6 +2871,10 @@ async function openProfileCard(userId, nameHint, options) {
 
     card.append(close, big, nameEl, idEl, phoneEl, bioEl);
 
+    const photoStrip = ui("div", "pc-avatar-gallery");
+    photoStrip.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:12px 0 4px";
+    card.appendChild(photoStrip);
+
     const membersBox = ui("div", "pc-members");
     membersBox.hidden = true;
     card.appendChild(membersBox);
@@ -2977,6 +2995,14 @@ async function openProfileCard(userId, nameHint, options) {
     const profile = profileCache.get(userId) || {};
 
     nameEl.textContent = profile.name || nameHint || "کاربر";
+    if (profile.isPro) nameEl.appendChild(makeProBadge());
+    if (profile.verified) {
+        const verified = document.createElement("span");
+        verified.className = "official-verified";
+        verified.setAttribute("aria-label", "حساب تأییدشده");
+        verified.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#2598ff" d="M12 1.8l2.35 1.55 2.82-.08 1.23 2.54 2.54 1.23-.08 2.82L22.4 12l-1.54 2.35.08 2.82-2.54 1.23-1.23 2.54-2.82-.08L12 22.4l-2.35-1.54-2.82.08-1.23-2.54-2.54-1.23.08-2.82L1.6 12l1.54-2.35-.08-2.82L5.6 5.6l1.23-2.54 2.82.08z"/><path d="M7.2 12.2l3.05 3.05 6.6-6.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        nameEl.appendChild(verified);
+    }
     bioEl.textContent = profile.bio || (options.noBioText || "بیوگرافی ثبت نشده است.");
     bioEl.classList.toggle("empty", !profile.bio);
 
@@ -2999,6 +3025,24 @@ async function openProfileCard(userId, nameHint, options) {
     }
 
     paintAvatar(big);
+
+    const publicPhotos = Array.isArray(profile.avatarGallery) && profile.avatarGallery.length
+        ? profile.avatarGallery.slice(0, 5)
+        : (profile.avatar ? [profile.avatar] : []);
+    for (const fileId of publicPhotos) {
+        try {
+            const image = document.createElement("img");
+            image.src = await fileBlobUrl(fileId);
+            image.alt = "عکس پروفایل";
+            image.loading = "lazy";
+            image.style.cssText = "width:58px;height:58px;object-fit:cover;border-radius:14px;border:1px solid var(--border,#ddd);cursor:zoom-in";
+            image.addEventListener("click", () => {
+                try { openImageViewer(image.src, "profile-" + (profile.name || "user"), fileId); } catch (_) {}
+            });
+            photoStrip.appendChild(image);
+        } catch (_) {}
+    }
+    photoStrip.hidden = publicPhotos.length <= 1;
 
     if (profile.avatar) {
         big.style.cursor = "zoom-in";
@@ -4175,6 +4219,7 @@ const Notifier = (() => {
             canSend = true;
 
             el.title.textContent = contact.name || "کاربر";
+            await loadProfiles([otherId]);
             const contactProfile = profileCache.get(otherId);
             if (contactProfile && contactProfile.isPro) el.title.appendChild(makeProBadge());
             el.description.textContent = "گفت‌وگوی خصوصی؛ فقط شما دو نفر می‌بینید";
@@ -4280,7 +4325,7 @@ const Notifier = (() => {
 
     async function resolveMention(username) {
         const key = username.toLowerCase();
-        if (mentionCache.has(key)) return mentionCache.get(key);
+        if (mentionCache.has(key) && mentionCache.get(key)) return mentionCache.get(key);
 
         let found = null;
         try {
@@ -4294,7 +4339,8 @@ const Notifier = (() => {
             } catch (_) {}
         }
 
-        mentionCache.set(key, found);
+        if (found) mentionCache.set(key, found);
+        else mentionCache.delete(key); // خطای موقت/کش کهنه نباید مانع تلاش دوباره شود.
         return found;
     }
 
@@ -4316,8 +4362,9 @@ const Notifier = (() => {
                 event.stopPropagation();
                 const user = await resolveMention(username);
                 if (!user) { notify("گروه، کانال یا کاربری با آیدی «@" + username + "» پیدا نشد."); return; }
-                if (user.isEntity) {
-                    location.href = "chat.html?type=" + (user.entityKind === "channel" ? "channel" : "group") + "&id=" + encodeURIComponent(user.id);
+                if (user.isEntity || user.entityKind === "group" || user.entityKind === "channel") {
+                    const routeType = user.entityKind === "channel" ? "channel" : "group";
+                    location.href = "chat.html?type=" + routeType + "&id=" + encodeURIComponent(user.id);
                     return;
                 }
                 if (user.id === account.$id) { location.href = "chat.html?type=saved"; return; }
@@ -4556,8 +4603,16 @@ const Notifier = (() => {
             } else if (!mine && row.owner_id !== lastSender) {
                 const sender = document.createElement("span");
                 sender.className = "chat-sender";
+                sender.dataset.userId = row.owner_id;
                 sender.textContent = row.display_name || "عضو";
                 const senderProfile = profileCache.get(row.owner_id);
+                if (senderProfile && senderProfile.verified) {
+                    const verified = document.createElement("span");
+                    verified.className = "official-verified";
+                    verified.setAttribute("aria-label", "حساب تأییدشده");
+                    verified.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#2598ff" d="M12 1.8l2.35 1.55 2.82-.08 1.23 2.54 2.54 1.23-.08 2.82L22.4 12l-1.54 2.35.08 2.82-2.54 1.23-1.23 2.54-2.82-.08L12 22.4l-2.35-1.54-2.82.08-1.23-2.54-2.54-1.23.08-2.82L1.6 12l1.54-2.35-.08-2.82L5.6 5.6l1.23-2.54 2.82.08z"/><path d="M7.2 12.2l3.05 3.05 6.6-6.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                    sender.appendChild(verified);
+                }
                 if (senderProfile && senderProfile.isPro) {
                     const proTag = document.createElement("span");
                     proTag.className = "chat-pro-badge";
@@ -4644,6 +4699,7 @@ const Notifier = (() => {
         if (channelProfileId) ids.push(channelProfileId);
         await loadProfiles(ids);
         paintAvatars(el.box);
+        paintProBadges(el.box);
         paintChannelHeader();
     }
 

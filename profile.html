@@ -3814,7 +3814,7 @@ const Notifier = (() => {
 
     $("changePhoto").addEventListener("click", chooseAndUpload);
 
-    $("avatarBtn").addEventListener("click", () => {
+    $("avatarBtn").addEventListener("click", async () => {
         const items = [];
         if (profile.avatar) {
             items.push({
@@ -3822,7 +3822,15 @@ const Notifier = (() => {
                 run: async () => { try { openImageViewer(await fileBlobUrl(profile.avatar), "profile", profile.avatar); } catch (_) {} }
             });
         }
-        items.push({ icon: "📷", label: "تغییر عکس", run: chooseAndUpload });
+        items.push({ icon: "📷", label: "تغییر عکس اصلی", run: chooseAndUpload });
+        let galleryPro = false;
+        try { const ent = await callServer({ action: "getEntitlements" }); galleryPro = ent.isPro === true; } catch (_) {}
+        if (galleryPro) {
+            items.push({
+                icon: "＋", label: "افزودن عکس پروفایل",
+                run: async () => { $("addProPhoto").click(); }
+            });
+        }
         if (profile.avatar) {
             items.push({
                 icon: "🗑️", label: "حذف عکس", danger: true,
